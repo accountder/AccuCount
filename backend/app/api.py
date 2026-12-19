@@ -13,6 +13,7 @@ from . import calc
 from . import asset as asset_engine
 from . import export as xlsx
 from . import income_tax as income_tax_engine
+from . import inventory as inventory_engine
 from . import partner as partner_engine
 from . import vat as vat_engine
 from .opening_utils import build_opening_snapshot, opening_year_opening, selected_opening_lines
@@ -377,6 +378,10 @@ def update_company(payload: dict = Body(...), db=Depends(get_db), user=Depends(r
     for k in ("name", "tax_no", "address", "currency", "standard"):
         if k in payload:
             setattr(comp, k, payload[k])
+    if "taxpayer_type" in payload:
+        if payload["taxpayer_type"] not in ("general", "small_scale"):
+            raise HTTPException(400, "纳税人身份只能为 general（一般纳税人）或 small_scale（小规模纳税人）")
+        comp.taxpayer_type = payload["taxpayer_type"]
     db.commit()
     return {"ok": True}
 
@@ -1636,6 +1641,27 @@ def _asset_reconciliation(db, period: str) -> dict:
     }
 
 
+def _inventory_reconciliation(db, period: str) -> dict:
+    """存货台账（库存流水）与总账存货科目余额勾稽。"""
+    rep = inventory_engine.reconcile(db, period)
+    return {
+        "ok": rep["ok"],
+        "total_stock": from_cents(rep["total_stock_cents"]),
+        "total_ledger": from_cents(rep["total_ledger_cents"]),
+        "diff": from_cents(rep["diff_cents"]),
+        "rows": [
+            {
+                "code": r["code"],
+                "name": r["name"],
+                "stock_amount": from_cents(r["stock_amount_cents"]),
+                "ledger_amount": from_cents(r["ledger_amount_cents"]),
+                "diff": from_cents(r["diff_cents"]),
+            }
+            for r in rep["rows"]
+        ],
+    }
+
+
 def _voucher_for_source(db, period: str, source: str) -> Voucher | None:
     return db.scalar(
         select(Voucher).where(
@@ -1734,10 +1760,13 @@ def period_closing_summary(code: str, db=Depends(get_db), user=Depends(current_u
         select(func.count()).select_from(Voucher).where(Voucher.period == code, Voucher.status != "void")
     ) or 0
 
-    # 结转未交增值税
+    # 结转未交增值税 / 小规模结转免征增值税
     vat_book_data = vat_engine.book(db, code)
+    is_small_scale = vat_book_data.get("taxpayer_type") == "small_scale"
     vat_transfer = _voucher_for_source(db, code, "vat_transfer")
     vat_transfer_amount = _voucher_amount(vat_transfer) or max(int(vat_book_data["payable"]), 0)
+    vat_exempt = _voucher_for_source(db, code, "vat_exempt")
+    vat_exempt_amount = _voucher_amount(vat_exempt) or max(int(vat_book_data.get("exempt_amount", 0)), 0)
 
     # 附加税：已确认快照优先，否则展示默认测算值
     surtax = db.scalar(select(SurtaxCalc).where(SurtaxCalc.period == code))
@@ -1864,14 +1893,27 @@ def period_closing_summary(code: str, db=Depends(get_db), user=Depends(current_u
             "voucher": None,
         }
 
-    cards = [
+    cards = []
+    if is_small_scale:
+        cards.append(
+            {
+                "key": "vat_exempt", "title": "结转免征增值税", "settings": False,
+                **_voucher_card(
+                    vat_exempt, vat_exempt_amount,
+                    can_generate=vat_exempt_amount > 0 and vat_exempt is None,
+                    blocker="" if vat_exempt_amount > 0 else "本期不符合小规模纳税人免征条件或已超起征点",
+                    action="vat_exempt",
+                ),
+            }
+        )
+    cards.extend([
         {"key": "vat_transfer", "title": "结转未交增值税", "settings": False,
          **_voucher_card(vat_transfer, vat_transfer_amount,
                           can_generate=vat_transfer_amount > 0,
                           blocker="" if vat_transfer_amount > 0 else "本期无应纳增值税",
                           action="vat_transfer")},
         {"key": "surtax", "title": "计提税金", "settings": True, **surtax_card},
-    ]
+    ])
     if income_card is not None:
         cards.append(income_card)
     cards.extend([
@@ -1888,6 +1930,7 @@ def period_closing_summary(code: str, db=Depends(get_db), user=Depends(current_u
         "total_vouchers": total_vouchers,
         "counts": counts,
         "asset_reconciliation": _asset_reconciliation(db, code),
+        "inventory_reconciliation": _inventory_reconciliation(db, code),
         "cards": cards,
     }
 
@@ -1904,13 +1947,15 @@ def transfer_vat(code: str, db=Depends(get_db), user=Depends(current_user)):
     amount = max(int(b["payable"]), 0)
     if amount <= 0:
         raise HTTPException(400, "本期无应纳增值税，无需结转")
-    transfer = db.scalar(select(Account).where(Account.code == "2221.01.05"))
+    is_small_scale = b.get("taxpayer_type") == "small_scale"
+    transfer = db.scalar(select(Account).where(Account.code == ("2221.18" if is_small_scale else "2221.01.05")))
     unpaid = db.scalar(select(Account).where(Account.code == "2221.02"))
     if not transfer or not unpaid:
         raise HTTPException(500, "缺少结转未交增值税科目")
+    summary = "结转本期简易计税未交增值税" if is_small_scale else "结转本期未交增值税"
     lines = [
-        {"account_id": transfer.id, "debit": amount, "credit": 0, "summary": "结转本期未交增值税"},
-        {"account_id": unpaid.id, "debit": 0, "credit": amount, "summary": "结转本期未交增值税"},
+        {"account_id": transfer.id, "debit": amount, "credit": 0, "summary": summary},
+        {"account_id": unpaid.id, "debit": 0, "credit": amount, "summary": summary},
     ]
     ok, msg = calc.validate_voucher_lines(lines)
     if not ok:
@@ -1920,6 +1965,41 @@ def transfer_vat(code: str, db=Depends(get_db), user=Depends(current_user)):
         f"结转 {code} 未交增值税", "vat_transfer", user["username"], lines,
     )
     log(db, user, "period.transfer_vat", code, f"{from_cents(amount):,.2f}")
+    db.commit()
+    return {"voucher_id": v.id, "voucher_no": f"{v.word}-{v.seq:04d}", "amount": from_cents(amount)}
+
+
+@router.post("/periods/{code}/exempt-vat")
+def exempt_vat(code: str, db=Depends(get_db), user=Depends(current_user)):
+    """小规模纳税人未超起征点：结转免征增值税 借 2221.18 简易计税 / 贷 5301 营业外收入。"""
+    if code != _current_open_period(db):
+        raise HTTPException(400, "只能处理当前待结账期间")
+    check_period_open(db, code)
+    existing = _voucher_for_source(db, code, "vat_exempt")
+    if existing:
+        raise HTTPException(400, "本期已生成过结转免征增值税凭证")
+    b = vat_engine.book(db, code)
+    if b.get("taxpayer_type") != "small_scale":
+        raise HTTPException(400, "仅小规模纳税人可结转免征增值税")
+    amount = max(int(b.get("exempt_amount", 0)), 0)
+    if amount <= 0:
+        raise HTTPException(400, "本期不符合增值税免征条件（销售额超过起征点或应纳税额为零），无需结转")
+    simple = db.scalar(select(Account).where(Account.code == "2221.18"))
+    income = db.scalar(select(Account).where(Account.code == "5301"))
+    if not simple or not income:
+        raise HTTPException(500, "缺少简易计税或营业外收入科目")
+    lines = [
+        {"account_id": simple.id, "debit": amount, "credit": 0, "summary": "结转本期免征增值税"},
+        {"account_id": income.id, "debit": 0, "credit": amount, "summary": "结转本期免征增值税"},
+    ]
+    ok, msg = calc.validate_voucher_lines(lines)
+    if not ok:
+        raise HTTPException(400, msg)
+    v = _system_voucher(
+        db, code, date.fromisoformat(code + "-01"),
+        f"结转 {code} 免征增值税", "vat_exempt", user["username"], lines,
+    )
+    log(db, user, "period.exempt_vat", code, f"{from_cents(amount):,.2f}")
     db.commit()
     return {"voucher_id": v.id, "voucher_no": f"{v.word}-{v.seq:04d}", "amount": from_cents(amount)}
 
@@ -2084,6 +2164,9 @@ def close_period(code: str, db=Depends(get_db), user=Depends(require_role("admin
         raise HTTPException(400, f"本期还有 {pending} 张未审核凭证，不能结账")
 
     vat_data = vat_engine.book(db, code)
+    if vat_data.get("taxpayer_type") == "small_scale" and vat_data.get("exempt_amount", 0) > 0 \
+            and not _voucher_for_source(db, code, "vat_exempt"):
+        raise HTTPException(400, "本期小规模纳税人享有增值税免征，请先生成并审核结转免征增值税凭证")
     if vat_data["payable"] > 0 and not _voucher_for_source(db, code, "vat_transfer"):
         raise HTTPException(400, "本期有应纳增值税，请先生成并审核结转未交增值税凭证")
     if vat_data["payable"] > 0 and not _voucher_for_source(db, code, "surtax"):
@@ -2099,6 +2182,17 @@ def close_period(code: str, db=Depends(get_db), user=Depends(require_role("admin
     asset_check = _asset_reconciliation(db, code)
     if not asset_check["ok"]:
         raise HTTPException(400, "固定资产卡片与 1601/1602 总账不一致，请先核对处理")
+    inv_check = _inventory_reconciliation(db, code)
+    if not inv_check["ok"]:
+        detail = "；".join(
+            f"{r['code']} {r['name']}：台账 {r['stock_amount']:,.2f} / 总账 {r['ledger_amount']:,.2f}，差异 {r['diff']:,.2f}"
+            for r in inv_check["rows"] if r["diff"] != 0
+        )
+        diff_text = detail or f"差异 {inv_check['diff']:,.2f} 元"
+        raise HTTPException(
+            400,
+            f"存货台账与总账不一致（{diff_text}），请先核对库存单据及其凭证是否已审核入账",
+        )
 
     carry = db.scalar(
         select(Voucher).where(
@@ -2917,7 +3011,8 @@ def vat_book(period: str, db=Depends(get_db), user=Depends(current_user)):
     )
     for k in ("output_tax", "input_tax", "transfer_out", "deductible", "opening_credit",
               "opening_payable", "payable", "closing_credit", "paid", "unpaid",
-              "total_sales", "book_payable", "book_credit", "diff"):
+              "total_sales", "book_payable", "book_credit", "diff",
+              "exempt_amount", "threshold"):
         b[k] = from_cents(b[k])
     for x in b["output_by_rate"]:
         x["sales"] = from_cents(x["sales"])
@@ -2967,8 +3062,9 @@ def save_vat_book(period: str, body: VatAdjustIn, db=Depends(get_db), user=Depen
 def vat_table(year: int, db=Depends(get_db), user=Depends(current_user)):
     t = vat_engine.table(db, year)
     for r in t["rows"]:
-        for f in ("sales", "output", "input", "transfer_out", "payable", "closing_credit", "paid", "unpaid"):
-            r[f] = from_cents(r[f])
+        for f in ("sales", "output", "exempt", "input", "transfer_out", "payable", "closing_credit", "paid", "unpaid"):
+            if f in r:
+                r[f] = from_cents(r[f])
     t["total"] = {k: from_cents(v) for k, v in t["total"].items()}
     return t
 
@@ -2992,6 +3088,8 @@ def vat_declaration(period: str, db=Depends(get_db), user=Depends(current_user))
     for x in d["surtax"]:
         x["amount"] = from_cents(x["amount"])
     d["summary"] = {k: from_cents(v) for k, v in d["summary"].items()}
+    if d.get("small_scale"):
+        d["small_scale"] = {k: from_cents(v) for k, v in d["small_scale"].items()}
     return d
 
 

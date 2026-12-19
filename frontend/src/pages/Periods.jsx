@@ -15,6 +15,12 @@ import DepreciationCalculator from '../components/DepreciationCalculator'
 import IncomeTaxCalculator from '../components/IncomeTaxCalculator'
 
 const CARD_META = {
+  vat_exempt: {
+    icon: <PercentageOutlined />,
+    tone: 'green',
+    desc: '小规模免征增值税',
+    action: '生成凭证',
+  },
   vat_transfer: {
     icon: <CarryOutOutlined />,
     tone: 'blue',
@@ -131,6 +137,14 @@ export default function Periods() {
     )
   }
 
+  const generateVatExempt = () => {
+    runAction(
+      'vat_exempt',
+      () => api.exemptVat(currentPeriod),
+      (r) => `已生成结转免征增值税凭证 ${r.voucher_no}，金额 ${fmt(r.amount)} 元`,
+    )
+  }
+
   const generateDepreciation = () => {
     runAction(
       'depreciation',
@@ -220,6 +234,10 @@ export default function Periods() {
       else setDrawer('depreciation')
       return
     }
+    if (card.key === 'vat_exempt' && card.can_generate) {
+      generateVatExempt()
+      return
+    }
     if (card.key === 'vat_transfer' && card.can_generate) {
       generateVatTransfer()
       return
@@ -231,6 +249,7 @@ export default function Periods() {
 
   const actionLabel = (card) => {
     if (card.voucher) return '查看凭证'
+    if (card.key === 'vat_exempt') return card.can_generate ? '生成凭证' : '查看凭证'
     if (card.key === 'surtax') return card.status === 'confirmed' ? '生成凭证' : '测算确认'
     if (card.key === 'income_tax') return card.status === 'confirmed' ? (card.amount < 0 ? '生成冲回凭证' : '生成凭证') : '测算确认'
     if (card.key === 'depreciation') return card.can_generate ? '生成凭证' : '查看测算'
@@ -242,6 +261,7 @@ export default function Periods() {
 
   const actionDisabled = (card) => {
     if (card.voucher) return false
+    if (card.key === 'vat_exempt') return !card.can_generate
     if (card.key === 'surtax') return false
     if (card.key === 'income_tax') return card.status !== 'confirmed' && Math.abs(card.amount || 0) === 0
     if (card.key === 'depreciation') return !card.can_generate && card.status_label === '待处理' && card.amount <= 0
@@ -273,12 +293,14 @@ export default function Periods() {
   }
 
   const counts = summary?.counts || {}
-  const requiredKeys = new Set(['vat_transfer', 'surtax', 'income_tax', 'depreciation'])
+  const requiredKeys = new Set(['vat_exempt', 'vat_transfer', 'surtax', 'income_tax', 'depreciation'])
   const requiredPending = (summary?.cards || []).filter(
     (c) => requiredKeys.has(c.key) && Math.abs(c.amount || 0) > 0 && !c.voucher,
   )
   const assetOk = summary?.asset_reconciliation?.ok !== false
-  const canClose = currentRow?.status === 'open' && !counts.draft && requiredPending.length === 0 && assetOk
+  const invOk = summary?.inventory_reconciliation?.ok !== false
+  const invDiffRows = (summary?.inventory_reconciliation?.rows || []).filter((r) => Math.abs(r.diff) > 0.005)
+  const canClose = currentRow?.status === 'open' && !counts.draft && requiredPending.length === 0 && assetOk && invOk
   const completedCards = (summary?.cards || []).filter(
     (c) => ['audited', 'posted'].includes(c.status) || (c.key === 'carryover' && c.status === 'ready'),
   ).length
@@ -358,6 +380,20 @@ export default function Periods() {
           style={{ marginBottom: 14 }}
           message="固定资产卡片与总账不一致"
           description={`卡片原值 ${fmt(summary?.asset_reconciliation?.card_original)} / 总账 1601 ${fmt(summary?.asset_reconciliation?.gl_original)}；卡片累计折旧 ${fmt(summary?.asset_reconciliation?.card_accum)} / 总账 1602 ${fmt(summary?.asset_reconciliation?.gl_accum)}。`}
+        />
+      ) : !invOk ? (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 14 }}
+          message="存货台账与总账不一致"
+          description={
+            `台账合计 ${fmt(summary?.inventory_reconciliation?.total_stock)} 元 / 总账合计 ${fmt(summary?.inventory_reconciliation?.total_ledger)} 元，差异 ${fmt(summary?.inventory_reconciliation?.diff)} 元。`
+            + (invDiffRows.length
+              ? ` 差异科目：${invDiffRows.map((r) => `${r.code} ${r.name}（台账 ${fmt(r.stock_amount)} / 总账 ${fmt(r.ledger_amount)}）`).join('；')}。`
+              : '')
+            + ' 请先核对库存单据及其凭证是否已审核入账，或到「库存管理 → 结存与勾稽」查看明细。'
+          }
         />
       ) : null}
 

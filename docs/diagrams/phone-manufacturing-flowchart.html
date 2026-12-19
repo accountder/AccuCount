@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一部手机的业财核算流程图 · AccuCount</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ink:#0f2138; --ink-2:#2c4059; --muted:#61738a; --faint:#8494a8;
+  --line:#dbe3ee; --line-2:#e8edf5; --bg:#eef2f8; --card:#ffffff; --paper:#f7f9fc;
+  --buying:#b4620c; --buying-bg:#fff8ee; --buying-line:#f0dfc6;
+  --mfg:#c1411b; --mfg-bg:#fff6f2; --mfg-line:#f3d8cd;
+  --stock:#0c7c72; --stock-bg:#f2faf8; --stock-line:#cfe9e4;
+  --entry:#2456d6; --entry-soft:#eef3ff; --entry-line:#d3dffb;
+  --rule:#6539cc; --gold:#e09a2b; --ok:#1f7a58; --ok-bg:#eaf8f1;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --mono:"JetBrains Mono","Cascadia Mono","Consolas","SFMono-Regular",monospace;
+  --shadow:0 18px 46px -26px rgba(15,33,56,.30), 0 2px 6px rgba(15,33,56,.04);
+  --radius:20px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.65;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(15,33,56,.07) 1px, transparent 1px), linear-gradient(180deg,#f5f8fc 0%, #edf1f8 100%);
+  background-size:22px 22px, 100% 100%;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:#ffe3ad;color:#1a2c44}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:60;
+  background:rgba(248,250,253,.88); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(15,33,56,.09);
+}
+.topbar-inner{max-width:1500px;margin:0 auto;padding:11px 28px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;color:inherit}
+.mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(150deg,#17345c,#0b1c35);display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 8px;box-shadow:0 4px 12px rgba(14,36,64,.28)}
+.mark i{display:block;height:3px;border-radius:2px;background:#f2c36b}
+.mark i:nth-child(1){width:100%}
+.mark i:nth-child(2){width:70%}
+.mark i:nth-child(3){width:45%;background:#8fb4e8}
+.brand-txt{display:flex;flex-direction:column;line-height:1.25}
+.brand-txt strong{font:700 15px var(--sans);letter-spacing:.01em}
+.brand-txt span{font:500 10.4px var(--mono);color:var(--muted);letter-spacing:.02em}
+.tabs{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  appearance:none;border:1px solid transparent;background:transparent;cursor:pointer;white-space:nowrap;text-decoration:none;
+  font:500 12.8px var(--sans);color:#3b4f68;padding:7px 12px 7px 10px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:7px;transition:all .18s ease;
+}
+.tab b{font:600 10px var(--mono);color:var(--faint);letter-spacing:.02em}
+.tab:hover{background:rgba(15,33,56,.06);color:var(--ink)}
+.tab.active{background:var(--ink);color:#fff;box-shadow:0 4px 12px rgba(15,33,56,.22)}
+.tab.active b{color:#f2c36b}
+
+/* ---------- Layout ---------- */
+main{max-width:1500px;margin:0 auto;padding:24px 28px 64px}
+section{scroll-margin-top:78px;margin-bottom:52px}
+.kicker{display:inline-flex;align-items:center;gap:9px;font:700 11px var(--mono);letter-spacing:.13em;color:var(--muted);margin-bottom:11px}
+.kicker .num{background:var(--ink);color:#f2c36b;padding:2px 8px;border-radius:6px;letter-spacing:.04em}
+.kicker .line{width:30px;height:1px;background:#b9c5d5}
+h1{font:700 clamp(29px,3.2vw,44px)/1.28 var(--serif);margin:0 0 13px;color:var(--ink);letter-spacing:.005em}
+h1 em{font-style:normal;color:var(--entry);position:relative;white-space:nowrap}
+h1 em::after{content:'';position:absolute;left:0;right:0;bottom:3px;height:8px;background:rgba(36,86,214,.13);border-radius:3px;z-index:-1}
+.lead{margin:0;color:#465a73;font-size:14.2px;line-height:1.9;max-width:780px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}
+.sec-head h2{font:700 clamp(23px,2.2vw,31px)/1.3 var(--serif);margin:0 0 8px;letter-spacing:.005em}
+.sec-head .sec-lead{margin:0;color:#51657e;font-size:13.4px;line-height:1.8;max-width:840px}
+.sec-meta{flex-shrink:0;font:500 11px var(--mono);color:var(--muted);background:rgba(255,255,255,.65);border:1px solid var(--line);padding:5px 10px;border-radius:8px;white-space:nowrap}
+
+/* ---------- Hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(380px,.82fr);gap:34px;align-items:end;margin:8px 0 18px}
+.hero-chips{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 16px}
+.chip{font:500 11.4px var(--sans);color:#33485f;background:rgba(255,255,255,.72);border:1px solid var(--line);padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.chip::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.chip.blue::before{background:var(--entry)}
+.chip.teal::before{background:var(--stock)}
+.chip.red::before{background:var(--mfg)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font:600 12.8px var(--sans);padding:9px 15px;border-radius:11px;transition:all .18s ease;border:1px solid transparent}
+.btn-primary{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px rgba(15,33,56,.55)}
+.btn-primary:hover{transform:translateY(-1px);background:#17345c}
+.btn-ghost{background:rgba(255,255,255,.72);border-color:var(--line);color:var(--ink-2)}
+.btn-ghost:hover{background:#fff;border-color:#c8d4e4}
+.btn span{font-family:var(--mono);font-size:11px;opacity:.72}
+
+.cost-card{background:var(--card);border:1px solid #dfe6f0;border-radius:var(--radius);padding:18px 20px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.cost-card::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#2456d6,#0c7c72 55%,#e09a2b)}
+.cost-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.cost-head .eyebrow{font:700 10px var(--mono);letter-spacing:.1em;color:var(--muted);margin-bottom:4px}
+.cost-head h3{font:700 16px var(--sans);margin:0;letter-spacing:.005em}
+.cost-total{text-align:right;line-height:1.15}
+.cost-total b{display:block;font:700 25px var(--serif);color:var(--ink);letter-spacing:-.01em}
+.cost-total span{font-size:10.8px;color:var(--muted)}
+.cost-bar{display:flex;height:30px;border-radius:9px;overflow:hidden;background:#edf2f8;margin:4px 0 12px;box-shadow:inset 0 0 0 1px rgba(15,33,56,.06)}
+.cost-seg{display:flex;align-items:center;justify-content:center;font:600 9.8px var(--sans);color:#fff;white-space:nowrap;overflow:hidden;border-right:1px solid rgba(255,255,255,.35);min-width:0}
+.cost-seg:last-child{border-right:0}
+.cost-legend{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 14px;margin:0;padding:0;list-style:none}
+.cost-legend li{display:flex;align-items:center;gap:7px;font-size:11.7px;color:#42566f;min-width:0}
+.cost-legend li i{flex:0 0 8px;width:8px;height:8px;border-radius:3px}
+.cost-legend li b{margin-left:auto;font:600 11px var(--mono);color:var(--ink)}
+.cost-foot{display:flex;justify-content:space-between;gap:10px;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted)}
+.cost-foot b{color:var(--ink-2);font-weight:600}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 4px}
+.stat{background:rgba(255,255,255,.74);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:flex;align-items:baseline;gap:11px;min-width:0}
+.stat b{font:700 23px/1 var(--serif);color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
+.stat b i{font-style:normal;font-size:11.5px;font-weight:600;font-family:var(--sans);color:var(--muted);margin-left:3px}
+.stat span{font-size:11.7px;color:var(--muted);line-height:1.5}
+
+/* ---------- Master data strip ---------- */
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 14px;padding:9px 12px;background:rgba(255,255,255,.62);border:1px dashed #cbd6e5;border-radius:13px}
+.strip .lbl{font:700 11px var(--sans);letter-spacing:.08em;color:var(--muted);margin-right:4px;display:flex;align-items:center;gap:7px}
+.strip .lbl::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.md{font:500 11.4px var(--sans);color:#33485f;background:#fff;border:1px solid #dbe3ee;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.md em{font-style:normal;font:500 10px var(--mono);color:var(--faint);margin-left:4px}
+.md.hint{border-style:dashed;color:#7a5a20;background:#fffaf0;border-color:#ecd9b7}
+
+/* ---------- Flow workspace ---------- */
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 356px;gap:16px;align-items:start}
+.chart-card{background:var(--card);border:1px solid #dfe6f0;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);min-width:0}
+.chart-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px 13px;border-bottom:1px solid var(--line-2)}
+.chart-title{font:700 14.5px var(--sans);color:var(--ink);letter-spacing:.005em}
+.chart-sub{font-size:11.4px;color:var(--muted);margin-top:2px}
+.chart-key{display:flex;align-items:center;gap:12px;font-size:10.8px;color:var(--muted);white-space:nowrap}
+.chart-key span{display:inline-flex;align-items:center;gap:5px}
+.key-line{width:16px;height:0;border-top:1.6px solid #6d8099}
+.key-dash{width:16px;height:0;border-top:1.6px dashed #a8b6c8}
+.flow-scroll{overflow-x:auto;padding:14px 14px 12px;scrollbar-width:thin}
+.lanes{display:flex;flex-direction:column;gap:10px;min-width:920px}
+.lane{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;border:1px solid var(--line);border-radius:16px;padding:11px 12px 12px 11px;position:relative}
+.lane-buy{background:linear-gradient(90deg,var(--buying-bg) 0%,#fffdfa 62%,#fff 100%);border-color:var(--buying-line)}
+.lane-mfg{background:linear-gradient(90deg,var(--mfg-bg) 0%,#fffdfc 62%,#fff 100%);border-color:var(--mfg-line)}
+.lane-stock{background:linear-gradient(90deg,var(--stock-bg) 0%,#fbfefd 62%,#fff 100%);border-color:var(--stock-line)}
+.lane-head{display:flex;flex-direction:column;gap:4px;padding:2px 0 0 2px;min-width:0}
+.lane-letter{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;font:700 11px var(--mono);color:#fff}
+.lane-buy .lane-letter{background:var(--buying)}
+.lane-mfg .lane-letter{background:var(--mfg)}
+.lane-stock .lane-letter{background:var(--stock)}
+.lane-name{font:700 12.8px/1.35 var(--sans);color:var(--ink);margin-top:2px}
+.lane-sub{font-size:10.3px;line-height:1.55;color:var(--muted)}
+.lane-track{display:flex;align-items:stretch;min-width:0}
+
+.node{
+  appearance:none;font-family:var(--sans);text-align:left;color:var(--ink);cursor:pointer;
+  flex:1 1 0;min-width:0;background:#fff;border:1px solid #d7e0eb;border-radius:12px;
+  padding:9px 10px 8px;display:flex;flex-direction:column;gap:3px;position:relative;
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+  box-shadow:0 2px 5px rgba(15,33,56,.035);
+}
+.node:hover{transform:translateY(-2px);box-shadow:0 10px 20px -14px rgba(15,33,56,.42);border-color:#b9c7d9}
+.node:focus-visible{outline:2px solid var(--entry);outline-offset:2px}
+.node.is-doc{background:#fbfcfe;border-style:dashed;border-color:#c6d1df}
+.node.is-doc:hover{background:#fff;border-color:#aebdd0}
+.lane-buy .node.active{border-color:var(--buying);box-shadow:0 0 0 2px rgba(180,98,12,.15), 0 12px 22px -15px rgba(180,98,12,.45);background:#fffdf9}
+.lane-mfg .node.active{border-color:var(--mfg);box-shadow:0 0 0 2px rgba(193,65,27,.14), 0 12px 22px -15px rgba(193,65,27,.42);background:#fffdfc}
+.lane-stock .node.active{border-color:var(--stock);box-shadow:0 0 0 2px rgba(12,124,114,.15), 0 12px 22px -15px rgba(12,124,114,.42);background:#fbfefd}
+.node-top{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:1px}
+.n-step{font:700 9.8px var(--mono);letter-spacing:.04em;color:var(--muted)}
+.lane-buy .n-step{color:var(--buying)}
+.lane-mfg .n-step{color:var(--mfg)}
+.lane-stock .n-step{color:var(--stock)}
+.n-badge{font:600 9.2px var(--sans);padding:1px 5px;border-radius:5px;white-space:nowrap;letter-spacing:.02em}
+.n-badge.doc{background:#eef2f7;color:#62748b;border:1px solid #dce5ef}
+.n-badge.voucher{background:var(--entry-soft);color:var(--entry);border:1px solid var(--entry-line)}
+.n-badge.stock{background:#e6f5f2;color:var(--stock);border:1px solid #c5e5df}
+.n-badge.ext{background:#f3eefd;color:var(--rule);border:1px solid #e2d7f8}
+.n-title{font:700 13.4px/1.35 var(--sans);color:var(--ink);letter-spacing:.005em}
+.n-sub{font-size:10.8px;line-height:1.45;color:var(--muted);min-height:15px}
+.n-amt{font:600 11px/1.45 var(--mono);color:var(--ink-2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n-foot{font-size:10.1px;line-height:1.45;color:#70839a;margin-top:auto;padding-top:5px;border-top:1px dashed var(--line-2)}
+
+.conn{flex:0 0 32px;width:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#8798ac;position:relative}
+.conn .cline{width:100%;height:1.5px;background:#b5c3d4;position:relative}
+.conn .cline::after{content:'';position:absolute;right:-1px;top:50%;transform:translateY(-50%);border-left:6px solid #9fb0c5;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.conn span{font-size:9.2px;line-height:1;color:#7f91a7;white-space:nowrap}
+
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px 16px;padding:10px 18px 11px;border-top:1px dashed var(--line-2);font-size:11.2px;color:var(--muted);background:#fbfcfe}
+.lg-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sw{display:inline-block;width:18px;height:12px;border-radius:4px;flex:0 0 18px}
+.sw-doc{background:#f7f9fc;border:1.4px dashed #aebdd0}
+.sw-v{background:#fff;border:1.4px solid #9db4e9;box-shadow:inset 0 3px 0 var(--entry)}
+.sw-s{background:#f2faf8;border:1.4px solid #8ccdc3;box-shadow:inset 0 3px 0 var(--stock)}
+.lg-hint{margin-left:auto;color:var(--faint);font-size:10.8px}
+
+/* ---------- Inspector ---------- */
+.inspector{
+  position:sticky; top:76px; align-self:start; max-height:calc(100vh - 94px); overflow:auto;
+  background:linear-gradient(180deg,#fbfcff 0%,#f3f7fd 100%); border:1px solid #dfe6f0; border-radius:var(--radius);
+  padding:19px 19px 16px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px; min-width:0;
+  scrollbar-width:thin; scrollbar-color:#c9d5e4 transparent;
+}
+.inspector::-webkit-scrollbar{width:6px}
+.inspector::-webkit-scrollbar-thumb{background:#c9d5e4;border-radius:99px}
+.insp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.insp-eyebrow{display:inline-flex;align-items:center;gap:7px;font:700 10.6px var(--mono);letter-spacing:.05em;color:var(--muted)}
+.insp-dot{width:7px;height:7px;border-radius:50%;background:var(--entry);box-shadow:0 0 0 3px rgba(36,86,214,.12)}
+.inspector[data-tone="buying"] .insp-dot{background:var(--buying);box-shadow:0 0 0 3px rgba(180,98,12,.12)}
+.inspector[data-tone="mfg"] .insp-dot{background:var(--mfg);box-shadow:0 0 0 3px rgba(193,65,27,.12)}
+.inspector[data-tone="stock"] .insp-dot{background:var(--stock);box-shadow:0 0 0 3px rgba(12,124,114,.12)}
+.inspector[data-tone="doc"] .insp-dot{background:#7a8ca3;box-shadow:0 0 0 3px rgba(122,140,163,.14)}
+.insp-kind{font:600 10.4px var(--sans);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.insp-kind.voucher{background:var(--entry-soft);color:var(--entry);border:1px solid var(--entry-line)}
+.insp-kind.doc{background:#eef2f7;color:#5f7289;border:1px solid #dbe4ee}
+.insp-kind.stock{background:#e6f5f2;color:var(--stock);border:1px solid #c5e5df}
+.inspector h3{font:700 20px/1.35 var(--sans);color:var(--ink);margin:-2px 0 0;letter-spacing:.005em}
+.insp-desc{font-size:12.8px;line-height:1.8;color:#485c75;margin:0}
+.insp-tags{display:flex;flex-wrap:wrap;gap:5px}
+.insp-tag{font:500 10.6px var(--sans);color:#3a5069;background:#fff;border:1px solid #dce4ee;padding:2px 8px;border-radius:7px;white-space:nowrap}
+.insp-block{display:flex;flex-direction:column;gap:6px}
+.insp-block .k{font:700 10px var(--sans);letter-spacing:.11em;color:#7a8ba1}
+.entry-list{display:flex;flex-direction:column;gap:8px}
+.entry-box{background:linear-gradient(155deg,#142e53,#0c1f39);color:#d7e5f8;border-radius:12px;padding:10px 11px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.entry-group + .entry-group{margin-top:9px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.14)}
+.entry-label{font:600 10.2px var(--sans);color:#f2c36b;margin-bottom:5px;letter-spacing:.02em}
+.erow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:7px;align-items:baseline;padding:2.5px 0}
+.edc{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;font:700 9.8px var(--sans);line-height:1}
+.edc.dr{background:rgba(115,160,255,.22);color:#b9d2ff}
+.edc.cr{background:rgba(242,195,107,.2);color:#f2c36b}
+.eacct{font-size:11.3px;line-height:1.55;color:#e3edfa;overflow-wrap:anywhere}
+.eacct b{font:600 10.2px var(--mono);color:#9eb9dc;margin-right:5px}
+.eamt{font:600 11px var(--mono);color:#fff;white-space:nowrap}
+.ebal{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:1px dashed rgba(255,255,255,.16);font-size:10.4px;color:#a9bdd7}
+.ebal b{font:600 10.8px var(--mono);color:#eaf2fd}
+.insp-note{font-size:11.8px;line-height:1.75;color:#4c617a;background:#fff;border:1px solid #e0e8f2;border-left:3px solid var(--entry);border-radius:9px;padding:9px 10px}
+.insp-note b{color:var(--ink);font-weight:700;margin-right:5px}
+.insp-small{font-size:11.6px;line-height:1.72;color:#6b4c18;background:#fff9ec;border:1px solid #efdcb9;border-radius:9px;padding:9px 10px}
+.insp-small b{display:block;font-size:10.4px;letter-spacing:.06em;color:#9a6612;margin-bottom:2px}
+.insp-actions{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px dashed var(--line)}
+.insp-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--ink);color:#fff;text-decoration:none;font:600 12px var(--sans);padding:8px 11px;border-radius:10px;transition:all .16s ease}
+.insp-link:hover{background:#17345c;transform:translateY(-1px)}
+.insp-nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.insp-nav button{appearance:none;border:1px solid #d4dfec;background:#fff;color:#3b5069;font:600 11.4px var(--sans);padding:6px 8px;border-radius:9px;cursor:pointer;transition:all .16s ease}
+.insp-nav button:hover:not(:disabled){border-color:#b2c2d6;color:var(--ink);background:#fafcff}
+.insp-nav button:disabled{opacity:.38;cursor:not-allowed}
+
+/* ---------- Ledger section ---------- */
+.ledger-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.ledger-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.phase-head{display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.78)}
+.phase-head.buy{border-color:var(--buying-line);background:linear-gradient(90deg,#fff8ee,#fffdfa)}
+.phase-head.mfg{border-color:var(--mfg-line);background:linear-gradient(90deg,#fff6f2,#fffdfc)}
+.ph-index{flex:0 0 auto;font:700 10px var(--mono);letter-spacing:.05em;padding:3px 7px;border-radius:7px;color:#fff}
+.phase-head.buy .ph-index{background:var(--buying)}
+.phase-head.mfg .ph-index{background:var(--mfg)}
+.phase-head h3{margin:0;font:700 15px var(--sans);line-height:1.3}
+.phase-head p{margin:2px 0 0;font-size:11.3px;color:var(--muted);line-height:1.45}
+.ph-amt{margin-left:auto;font:700 15px var(--serif);color:var(--ink);white-space:nowrap}
+.ph-amt small{display:block;font:500 9.8px var(--mono);color:var(--muted);text-align:right;letter-spacing:.02em}
+
+.v-card{background:#fff;border:1px solid #dfe6f0;border-radius:16px;padding:15px 16px 13px;box-shadow:0 10px 28px -22px rgba(15,33,56,.32), 0 1px 3px rgba(15,33,56,.03);position:relative;overflow:hidden;scroll-margin-top:86px}
+.v-card::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--entry),#7b9bf2)}
+.v-card.warm::before{background:linear-gradient(90deg,var(--buying),#e5a24d)}
+.v-card.fire::before{background:linear-gradient(90deg,var(--mfg),#e87a56)}
+.v-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px}
+.v-code{flex:0 0 auto;font:600 10px var(--mono);letter-spacing:.03em;color:var(--entry);background:var(--entry-soft);border:1px solid var(--entry-line);padding:3px 7px;border-radius:7px;margin-top:2px;white-space:nowrap}
+.v-card.warm .v-code{color:var(--buying);background:#fff5e7;border-color:#f0dcc0}
+.v-card.fire .v-code{color:var(--mfg);background:#fff1ec;border-color:#f2d5ca}
+.v-heading{min-width:0}
+.v-heading h3{margin:0;font:700 15px/1.4 var(--sans);color:var(--ink);letter-spacing:.005em}
+.v-heading p{margin:2px 0 0;font-size:10.9px;line-height:1.5;color:var(--muted)}
+.v-status{flex:0 0 auto;margin-left:auto;font:600 10px var(--sans);color:var(--ok);background:var(--ok-bg);border:1px solid #c8eadb;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.v-table-wrap{overflow-x:auto}
+.v-table{width:100%;border-collapse:collapse;font-size:12.2px}
+.v-table th{font:600 10.4px var(--sans);color:#7c8da2;text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);letter-spacing:.04em;white-space:nowrap}
+.v-table td{padding:6px 6px;border-bottom:1px dashed var(--line-2);vertical-align:middle}
+.v-table tbody tr:last-child td{border-bottom:1px dashed var(--line-2)}
+.v-table .c-dc{width:40px}
+.v-table .c-num,.v-table .num{text-align:right;white-space:nowrap}
+.v-table .c-num{width:92px}
+.v-table .num{font:500 11.5px var(--mono);color:var(--ink-2)}
+.v-table td b{font:600 10.6px var(--mono);color:#2b4666;margin-right:4px;letter-spacing:-.01em}
+.v-table td .empty{color:#b3bfce}
+.v-table tfoot td{padding:7px 6px 2px;border-bottom:0;border-top:1.5px solid var(--line);font:700 11.2px var(--sans);color:var(--ink)}
+.v-table tfoot .num{font-weight:600;color:var(--ink)}
+.v-table tr.subrow td{padding-top:6px;border-top:1px dashed var(--line-2)}
+.dc{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:6px;font:700 10px var(--sans);line-height:1}
+.dc.dr{background:#eaf0ff;color:var(--entry)}
+.dc.cr{background:#fff2dd;color:#a65b0a}
+.v-balance{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:10.7px;color:var(--muted);margin-top:7px}
+.v-balance .tick{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:var(--ok-bg);color:var(--ok);font-size:9px;font-weight:700}
+.v-balance b{font:600 11.2px var(--mono);color:var(--ink)}
+.v-note{margin:9px 0 0;padding:8px 10px;background:#f8fafd;border:1px solid #e7edf5;border-radius:9px;font-size:11.6px;line-height:1.72;color:#50647d}
+.v-note b{color:#28405c;font-weight:700;margin-right:5px;font-size:10.8px;letter-spacing:.04em}
+.v-note code,.rule-card code{font:500 10.8px var(--mono);background:#e9eef6;color:#274365;padding:1px 5px;border-radius:4px}
+
+.ledger-bottom{display:grid;grid-template-columns:1.12fr .88fr;gap:16px;margin-top:16px;align-items:start}
+.bottom-card{background:#fff;border:1px solid #dfe6f0;border-radius:18px;padding:17px 18px 15px;box-shadow:var(--shadow);min-width:0}
+.bottom-card.small-tax{background:linear-gradient(180deg,#fffdf8,#fffaf1);border-color:#eeddbf}
+.bc-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.bc-tag{flex:0 0 auto;font:600 10px var(--mono);letter-spacing:.04em;padding:3px 7px;border-radius:7px;background:#f3eefd;color:var(--rule);border:1px solid #e3d8f8;margin-top:2px;white-space:nowrap}
+.bottom-card.small-tax .bc-tag{background:#fff1d6;color:#9a5a08;border-color:#eed5a8}
+.bc-head h3{margin:0;font:700 15.5px/1.4 var(--sans);color:var(--ink)}
+.bc-head p{margin:2px 0 0;font-size:11.4px;color:var(--muted);line-height:1.55}
+.sales-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.sale-step{background:#f8fafd;border:1px solid #e4ebf4;border-radius:12px;padding:10px 10px 9px;min-width:0}
+.sale-step h4{margin:0 0 6px;font:700 12px var(--sans);color:var(--ink);display:flex;align-items:center;gap:6px}
+.sale-step h4 i{font-style:normal;font:600 9.4px var(--mono);color:var(--entry);background:var(--entry-soft);border-radius:5px;padding:1px 5px}
+.sale-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 0;border-top:1px dashed #e2e9f2;font-size:10.9px;line-height:1.55;color:#465a73}
+.sale-line:first-of-type{border-top:0;padding-top:0}
+.sale-line span{min-width:0}
+.sale-line b{font:600 10.2px var(--mono);color:#2b4666;margin-right:3px;white-space:nowrap}
+.sale-line em{font-style:normal;font-family:var(--mono);font-weight:500;white-space:nowrap;color:var(--ink-2)}
+.bc-foot{margin:11px 0 0;padding-top:10px;border-top:1px dashed #e4eaf2;font-size:11.6px;line-height:1.7;color:#52667f}
+.bc-foot b{color:var(--ink);font-weight:700}
+
+.small-list{display:flex;flex-direction:column;gap:8px}
+.small-item{display:grid;grid-template-columns:62px minmax(0,1fr);gap:9px;align-items:start;background:rgba(255,255,255,.7);border:1px solid #eddfc8;border-radius:10px;padding:8px 10px}
+.small-item .si-k{font:700 10.7px var(--sans);color:#9a5a08;padding-top:1px}
+.small-item .si-v{font-size:11.5px;line-height:1.65;color:#54452f}
+.small-item .si-v b{font:600 10.6px var(--mono);color:#3d3322;margin-right:3px}
+.small-result{background:#fff;border:1px dashed #e4c997;border-radius:10px;padding:9px 11px;font-size:11.7px;line-height:1.75;color:#5d4b30}
+.small-result b{color:#8e5208}
+
+/* ---------- Rules section ---------- */
+.rules-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+.rule-card{background:#fff;border:1px solid #dfe6f0;border-radius:18px;padding:19px 20px 18px;box-shadow:var(--shadow);min-width:0}
+.rule-card.span-7{grid-column:span 7}
+.rule-card.span-5{grid-column:span 5}
+.rule-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:11px}
+.rule-no{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:8px;background:var(--ink);color:#f2c36b;font:700 10.5px var(--mono);margin-top:1px}
+.rule-head h3{margin:0;font:700 16.2px/1.35 var(--sans);letter-spacing:.005em}
+.rule-head p{margin:2px 0 0;font-size:11.8px;line-height:1.65;color:var(--muted)}
+.card-lead{margin:0 0 12px;font-size:12.4px;line-height:1.75;color:#4b6079}
+
+.tax-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.65}
+.tax-table th{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);font:700 11px var(--sans);color:var(--muted);white-space:nowrap}
+.tax-table th.gen{color:var(--entry)}
+.tax-table th.small{color:#9a5a08}
+.tax-table td{padding:8px 9px;border-bottom:1px dashed var(--line-2);vertical-align:top;color:#465a73}
+.tax-table tr:last-child td{border-bottom:0}
+.tax-table td:first-child{font-weight:600;color:var(--ink);white-space:nowrap;width:96px}
+.tax-table td.gen-cell{background:rgba(238,243,255,.45)}
+.tax-table td.small-cell{background:rgba(255,248,236,.55)}
+.tax-table code{font:500 10.6px var(--mono);background:#e9eef6;color:#274365;padding:1px 5px;border-radius:4px}
+.tax-table .strong{font-weight:700;color:var(--ink)}
+.tax-foot{margin-top:10px;padding:9px 11px;border-radius:10px;background:#f7f9fc;border:1px solid #e6edf5;font-size:11.6px;line-height:1.72;color:#50647d}
+.tax-foot b{color:var(--ink)}
+
+.valuation-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.val-tile{background:#f9fbfe;border:1px solid #e3eaf3;border-radius:12px;padding:10px 11px 9px}
+.val-tile h4{margin:0 0 4px;font:700 12.6px var(--sans);color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.val-tag{font:600 9px var(--mono);color:var(--stock);background:#e7f5f2;border-radius:5px;padding:1px 5px;white-space:nowrap}
+.val-tile p{margin:0;font-size:11.2px;line-height:1.68;color:#52667f}
+.rule-tip{margin:10px 0 0;font-size:11.4px;line-height:1.72;color:#5b6f87}
+.rule-tip b{color:var(--ink)}
+
+.formula-box{background:linear-gradient(155deg,#142e53,#0c1f39);color:#e0ecfa;border-radius:12px;padding:12px 14px;font:500 11.4px/1.9 var(--mono);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);margin-bottom:11px;overflow-x:auto}
+.formula-box .fx-k{color:#9fb5d2;font-family:var(--sans);font-size:10.8px;font-weight:500}
+.formula-box .fx{color:#f2c36b;font-weight:600}
+.partial-bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:2px 0 10px;box-shadow:inset 0 0 0 1px rgba(15,33,56,.07);background:#edf2f8}
+.pb-1{width:60%;background:linear-gradient(90deg,#2456d6,#4c78e9);color:#fff;display:flex;align-items:center;justify-content:center;font:600 10px var(--mono)}
+.pb-2{width:40%;background:#e3ecfb;color:#31558f;display:flex;align-items:center;justify-content:center;font:600 10px var(--mono);border-left:1px dashed #b2c6e5}
+.p-table{width:100%;border-collapse:collapse;font-size:11.8px;line-height:1.65}
+.p-table th{text-align:left;padding:6px 7px;border-bottom:1px solid var(--line);font:600 10.6px var(--sans);color:var(--muted);white-space:nowrap}
+.p-table td{padding:7px 7px;border-bottom:1px dashed var(--line-2);color:#465a73;vertical-align:top}
+.p-table td.num{text-align:right;font:600 11px var(--mono);color:var(--ink);white-space:nowrap}
+.p-table tr:last-child td{border-bottom:0}
+
+.risk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.risk-list li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:start;font-size:11.9px;line-height:1.7;color:#4c6079}
+.risk-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:6px;background:#f3eefd;color:var(--rule);font:700 10px var(--mono);margin-top:2px}
+.risk-list b{color:var(--ink);font-weight:700}
+
+/* ---------- Path section ---------- */
+.path-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.path-card{background:#fff;border:1px solid #dfe6f0;border-radius:16px;padding:16px 16px 14px;box-shadow:0 10px 28px -24px rgba(15,33,56,.34), 0 1px 3px rgba(15,33,56,.03);position:relative;overflow:hidden;min-width:0}
+.path-card::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--pc,#2456d6)}
+.path-card.c1{--pc:#2456d6}
+.path-card.c2{--pc:#b4620c}
+.path-card.c3{--pc:#c1411b}
+.path-card.c4{--pc:#0c7c72}
+.path-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.path-name{font:700 15px var(--sans);color:var(--ink)}
+.path-no{font:700 22px var(--serif);color:var(--pc);opacity:.85;line-height:1}
+.path-kicker{font:700 9.8px var(--mono);letter-spacing:.07em;color:var(--muted);margin-bottom:4px}
+.path-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.path-list li{position:relative;padding-left:14px;font-size:11.8px;line-height:1.68;color:#4b6079}
+.path-list li::before{content:'';position:absolute;left:2px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--pc);opacity:.75}
+.path-list b{color:var(--ink);font-weight:600}
+.path-mini{margin-top:10px;padding:8px 9px;border-radius:9px;background:#f8fafd;border:1px solid #e7edf5;font-size:10.9px;line-height:1.65;color:#5c7087}
+.path-mini b{color:#354d68}
+.path-mini.warm{background:#fffaf1;border-color:#efdfc4;color:#6f5630}
+.path-mini.warm b{color:#8e5b14}
+
+.accept-box{margin-top:15px;background:#fff;border:1px solid #dfe6f0;border-radius:18px;padding:16px 18px 15px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);gap:18px;align-items:center}
+.accept-copy .eyebrow{font:700 10px var(--mono);letter-spacing:.09em;color:var(--stock);margin-bottom:4px}
+.accept-copy h3{margin:0 0 4px;font:700 17px var(--serif);color:var(--ink)}
+.accept-copy p{margin:0;font-size:12.1px;line-height:1.75;color:#52667f}
+.accept-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.accept-item{background:#f7fbfa;border:1px solid #d8ece8;border-radius:12px;padding:10px 11px}
+.accept-item b{display:block;font:700 18px/1.15 var(--serif);color:var(--ink);letter-spacing:-.01em}
+.accept-item b small{font:600 10.5px var(--sans);color:var(--muted);margin-left:3px}
+.accept-item span{display:block;margin-top:4px;font-size:10.8px;line-height:1.5;color:#5c7187}
+
+footer{border-top:1px solid rgba(15,33,56,.09);padding-top:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;font-size:11.2px;line-height:1.7;color:#7a8ba1}
+footer b{color:#4d6078;font-weight:600}
+
+.flash{animation:cardFlash 1.5s ease}
+@keyframes cardFlash{
+  0%{outline:3px solid rgba(36,86,214,.55);outline-offset:2px}
+  100%{outline:3px solid rgba(36,86,214,0);outline-offset:10px}
+}
+
+/* ---------- Responsive ---------- */
+.scroll-hint{display:none;text-align:center;font-size:10.8px;color:var(--muted);padding:0 0 9px}
+@media (max-width:1240px){
+  .hero{grid-template-columns:1fr;gap:20px;align-items:start}
+  .cost-card{max-width:660px}
+  .workspace{grid-template-columns:1fr}
+  .inspector{position:static;max-height:none;overflow:visible}
+  .path-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rule-card.span-7,.rule-card.span-5{grid-column:span 12}
+  .ledger-bottom{grid-template-columns:1fr}
+}
+@media (max-width:1040px){
+  .ledger-grid{grid-template-columns:1fr}
+  .sec-head{flex-direction:column;align-items:flex-start;gap:8px}
+  .sales-grid{grid-template-columns:1fr}
+  .accept-box{grid-template-columns:1fr;gap:12px}
+  .chart-key{display:none}
+}
+@media (max-width:760px){
+  main{padding:18px 14px 48px}
+  .topbar-inner{padding:10px 14px;gap:12px}
+  .brand-txt span{display:none}
+  section{margin-bottom:38px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{flex-direction:column;gap:5px;align-items:flex-start}
+  .cost-legend{grid-template-columns:1fr}
+  .path-grid{grid-template-columns:1fr}
+  .valuation-grid{grid-template-columns:1fr}
+  .accept-grid{grid-template-columns:1fr}
+  .scroll-hint{display:block}
+  .flow-scroll{padding-bottom:8px}
+  .lg-hint{display:none}
+  footer{flex-direction:column;gap:6px}
+  .small-item{grid-template-columns:1fr;gap:3px}
+}
+@media print{
+  @page{size:A4 landscape;margin:9mm}
+  body{background:#fff;background-image:none;font-size:11px}
+  .topbar{display:none}
+  main{max-width:none;padding:0}
+  section{margin-bottom:22px}
+  .workspace{display:block}
+  .chart-card,.inspector,.rule-card,.v-card,.path-card,.bottom-card,.accept-box{box-shadow:none;break-inside:avoid}
+  .flow-scroll{overflow:visible;padding:10px}
+  .lanes{min-width:0}
+  .inspector{position:static;max-height:none;overflow:visible;margin-top:12px}
+  .node:hover{transform:none}
+  .hero{grid-template-columns:1.15fr .85fr}
+  .stats{margin-top:10px}
+  .ledger-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="AccuCount 业财一体">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-txt"><strong>AccuCount · 业财一体</strong><span>manufacturing ledger map</span></span>
+    </a>
+    <nav class="tabs" aria-label="页面导航">
+      <a class="tab active" href="#flow"><b>01</b>全景流程</a>
+      <a class="tab" href="#ledger"><b>02</b>分录与算例</a>
+      <a class="tab" href="#rules"><b>03</b>规则与口径</a>
+      <a class="tab" href="#path"><b>04</b>系统操作路径</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section aria-label="概览" style="margin-bottom:26px">
+    <div class="hero">
+      <div class="hero-copy">
+        <div class="kicker"><span class="num">PROCESS MAP</span><span class="line"></span><span>采购入库 × 制造核算</span></div>
+        <h1>制造一部手机，<br>业务单据如何走到<em>会计分录</em>？</h1>
+        <p class="lead">以 AccuCount 现有购销链（P3）与制造链（P4）为准，用一个「100 部智能手机」的小算例，把 <b>业务单据 → 库存移动 → 自动凭证</b> 三条线一次讲清。每条分录都能在系统里由对应单据提交后自动生成。</p>
+        <div class="hero-chips">
+          <span class="chip blue">一般纳税人 · 13% 专票</span>
+          <span class="chip">小规模纳税人对照</span>
+          <span class="chip teal">4 种存货计价方法</span>
+          <span class="chip red">100 部手机算例</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#flow">查看全景流程 <span>01</span></a>
+          <a class="btn btn-ghost" href="#ledger">直接看 7 张凭证 <span>02</span></a>
+        </div>
+      </div>
+
+      <aside class="cost-card" aria-label="单部手机成本构成">
+        <div class="cost-head">
+          <div>
+            <div class="eyebrow">UNIT COST · 单部手机</div>
+            <h3>成本构成拆解</h3>
+          </div>
+          <div class="cost-total"><b>¥1,460</b><span>100 部合计 ¥146,000</span></div>
+        </div>
+        <div class="cost-bar" role="img" aria-label="单部手机成本构成：主板800元、屏幕300元、电池80元、外壳60元、辅料20元、人工120元、制造费用80元，合计1460元">
+          <span class="cost-seg" style="flex:800;background:#1f4f8f" title="主板 ¥800">主板 ¥800</span>
+          <span class="cost-seg" style="flex:300;background:#3f73c9" title="屏幕 ¥300">屏幕 ¥300</span>
+          <span class="cost-seg" style="flex:80;background:#5a9c93" title="电池 ¥80"></span>
+          <span class="cost-seg" style="flex:60;background:#8ab8b2" title="外壳 ¥60"></span>
+          <span class="cost-seg" style="flex:20;background:#c5dcd8" title="辅料 ¥20"></span>
+          <span class="cost-seg" style="flex:120;background:#d78a26" title="人工 ¥120">人工</span>
+          <span class="cost-seg" style="flex:80;background:#0c7c72" title="制造费用 ¥80"></span>
+        </div>
+        <ul class="cost-legend">
+          <li><i style="background:#1f4f8f"></i>主板（原材料）<b>¥800</b></li>
+          <li><i style="background:#3f73c9"></i>屏幕（原材料）<b>¥300</b></li>
+          <li><i style="background:#5a9c93"></i>电池（原材料）<b>¥80</b></li>
+          <li><i style="background:#8ab8b2"></i>外壳（结构件）<b>¥60</b></li>
+          <li><i style="background:#c5dcd8"></i>辅料（包装/耗材）<b>¥20</b></li>
+          <li><i style="background:#d78a26"></i>直接人工<b>¥120</b></li>
+          <li><i style="background:#0c7c72"></i>制造费用<b>¥80</b></li>
+          <li><i style="background:#edf2f8;border:1px solid #d6e0ec"></i>直接材料小计<b>¥1,260</b></li>
+        </ul>
+        <div class="cost-foot"><span>BOM：5 项原料 / 部</span><span><b>¥1,260</b> 材料 + <b>¥200</b> 加工 = <b>¥1,460</b></span></div>
+      </aside>
+    </div>
+
+    <div class="stats" aria-label="关键数字">
+      <div class="stat"><b>100<i>部</i></b><span>演示生产批量<br>1 张生产工单</span></div>
+      <div class="stat"><b>¥126,000</b><span>直接材料成本<br>100 套 × ¥1,260</span></div>
+      <div class="stat"><b>¥20,000</b><span>直接人工 + 制造费用<br>¥12,000 + ¥8,000</span></div>
+      <div class="stat"><b>7<i>张</i></b><span>自动生成会计凭证<br>采购 3 张 + 制造 4 张</span></div>
+    </div>
+  </section>
+
+  <!-- ============ FLOW ============ -->
+  <section id="flow">
+    <div class="sec-head">
+      <div>
+        <div class="kicker"><span class="num">01</span><span class="line"></span><span>END-TO-END FLOW</span></div>
+        <h2>三链并行：采购链 · 制造链 · 实物流</h2>
+        <p class="sec-lead">业务单据推进流程，库存引擎移动存货，凭证引擎按单据自动记账。点击任一节点，右侧会显示它的作用、分录与关键口径。</p>
+      </div>
+      <div class="sec-meta">点击节点查看分录</div>
+    </div>
+
+    <div class="strip" aria-label="前置基础档案">
+      <span class="lbl">前置档案</span>
+      <span class="md">供应商 <em>supplier</em></span>
+      <span class="md">原材料 × 5</span>
+      <span class="md">成品：智能手机</span>
+      <span class="md">原料仓</span>
+      <span class="md">在制品仓</span>
+      <span class="md">成品仓</span>
+      <span class="md">BOM 清单</span>
+      <span class="md">会计期间</span>
+      <span class="md hint">单据下拉底部可直接新增，保存后自动选中</span>
+    </div>
+
+    <div class="workspace">
+      <div class="chart-card">
+        <div class="chart-top">
+          <div>
+            <div class="chart-title">从采购订单到完工入库</div>
+            <div class="chart-sub">实线卡片 = 提交后自动生成凭证 · 虚线卡片 = 只产生业务单据</div>
+          </div>
+          <div class="chart-key" aria-hidden="true">
+            <span><i class="key-line"></i>生成凭证 / 流程</span>
+            <span><i class="key-dash"></i>不生成凭证</span>
+          </div>
+        </div>
+
+        <div class="scroll-hint">← 左右滑动查看完整流程 →</div>
+        <div class="flow-scroll">
+          <div class="lanes">
+
+            <!-- Lane A: Procurement -->
+            <div class="lane lane-buy">
+              <div class="lane-head">
+                <span class="lane-letter">A</span>
+                <span class="lane-name">采购与入库</span>
+                <span class="lane-sub">订单 → 入库 → 发票 → 付款</span>
+              </div>
+              <div class="lane-track">
+                <button class="node is-doc" data-node="po" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">A1</span><span class="n-badge doc">业务单据</span></span>
+                  <span class="n-title">采购订单</span>
+                  <span class="n-sub">100 套物料 · 13% 专票</span>
+                  <span class="n-amt">¥126,000 + 税 ¥16,380</span>
+                  <span class="n-foot">不生成凭证 · 提交后可下推</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>下推</span></span>
+                <button class="node active" data-node="purchase-in" type="button" aria-pressed="true">
+                  <span class="node-top"><span class="n-step">A2</span><span class="n-badge voucher">自动凭证</span></span>
+                  <span class="n-title">采购入库</span>
+                  <span class="n-sub">原料仓 · 货到票未到，暂估入账</span>
+                  <span class="n-amt">¥126,000</span>
+                  <span class="n-foot">借 原材料 / 贷 应付账款</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>开票</span></span>
+                <button class="node" data-node="purchase-invoice" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">A3</span><span class="n-badge voucher">自动凭证</span></span>
+                  <span class="n-title">采购发票</span>
+                  <span class="n-sub">冲暂估 · 确认进项税与应付</span>
+                  <span class="n-amt">进项税 ¥16,380</span>
+                  <span class="n-foot">应付价税合计 ¥142,380</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>付款</span></span>
+                <button class="node" data-node="payment" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">A4</span><span class="n-badge voucher">自动凭证</span></span>
+                  <span class="n-title">付款单</span>
+                  <span class="n-sub">银行转账 · 关联发票核销</span>
+                  <span class="n-amt">¥142,380</span>
+                  <span class="n-foot">借 应付账款 / 贷 银行存款</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Lane B: Manufacturing -->
+            <div class="lane lane-mfg">
+              <div class="lane-head">
+                <span class="lane-letter">B</span>
+                <span class="lane-name">生产制造</span>
+                <span class="lane-sub">BOM → 工单 → 领料 → 归集 → 完工</span>
+              </div>
+              <div class="lane-track">
+                <button class="node is-doc" data-node="bom" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">B1</span><span class="n-badge doc">业务单据</span></span>
+                  <span class="n-title">BOM 清单</span>
+                  <span class="n-sub">1 部手机 · 5 项原料</span>
+                  <span class="n-amt">¥1,260 / 部</span>
+                  <span class="n-foot">不生成凭证 · 定义标准用料</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>下达</span></span>
+                <button class="node is-doc" data-node="work-order" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">B2</span><span class="n-badge doc">业务单据</span></span>
+                  <span class="n-title">生产工单</span>
+                  <span class="n-sub">100 部 · 用料快照</span>
+                  <span class="n-amt">计划用料 100 套</span>
+                  <span class="n-foot">不生成凭证 · 下达后生产中</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>领料</span></span>
+                <button class="node" data-node="material-issue" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">B3</span><span class="n-badge voucher">自动凭证</span></span>
+                  <span class="n-title">生产领料</span>
+                  <span class="n-sub">原料仓 → 在制品仓</span>
+                  <span class="n-amt">¥126,000 · 100 套</span>
+                  <span class="n-foot">借 4001.01 / 贷 原材料</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>归集</span></span>
+                <button class="node" data-node="cost-collect" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">B4</span><span class="n-badge voucher">2 张凭证</span></span>
+                  <span class="n-title">费用归集</span>
+                  <span class="n-sub">直接人工 + 制造费用</span>
+                  <span class="n-amt">¥20,000</span>
+                  <span class="n-foot">借 4001.01 / 贷 薪酬等</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>完工</span></span>
+                <button class="node" data-node="finished-in" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">B5</span><span class="n-badge voucher">自动凭证</span></span>
+                  <span class="n-title">完工入库</span>
+                  <span class="n-sub">在制品仓 → 成品仓</span>
+                  <span class="n-amt">¥146,000 · 100 部</span>
+                  <span class="n-foot">借 库存商品 / 贷 4001.01</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Lane S: Physical / Inventory -->
+            <div class="lane lane-stock">
+              <div class="lane-head">
+                <span class="lane-letter">S</span>
+                <span class="lane-name">存货实物流</span>
+                <span class="lane-sub">数量金额账与总账同源</span>
+              </div>
+              <div class="lane-track">
+                <button class="node" data-node="raw-wh" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">S1</span><span class="n-badge stock">存货</span></span>
+                  <span class="n-title">原料仓</span>
+                  <span class="n-sub">100 套物料入库 · 5 项原料</span>
+                  <span class="n-amt">¥126,000 结存</span>
+                  <span class="n-foot">科目 1403 原材料</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>领料</span></span>
+                <button class="node" data-node="wip-wh" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">S2</span><span class="n-badge stock">存货</span></span>
+                  <span class="n-title">在制品仓</span>
+                  <span class="n-sub">领料 100 套 → 完工耗用 100 套</span>
+                  <span class="n-amt">WIP 结存 ¥0</span>
+                  <span class="n-foot">对应 4001.01 生产成本</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>完工</span></span>
+                <button class="node" data-node="fg-wh" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">S3</span><span class="n-badge stock">存货</span></span>
+                  <span class="n-title">成品仓</span>
+                  <span class="n-sub">智能手机 100 部</span>
+                  <span class="n-amt">¥1,460 / 部 · ¥146,000</span>
+                  <span class="n-foot">科目 1405.01 库存商品</span>
+                </button>
+                <span class="conn" aria-hidden="true"><i class="cline"></i><span>销售</span></span>
+                <button class="node" data-node="sales-out" type="button" aria-pressed="false">
+                  <span class="node-top"><span class="n-step">S4</span><span class="n-badge ext">延伸</span></span>
+                  <span class="n-title">销售发货</span>
+                  <span class="n-sub">发货即结转成本 · 延伸闭环</span>
+                  <span class="n-amt">¥146,000</span>
+                  <span class="n-foot">科目 5401 主营业务成本</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="legend">
+          <span class="lg-item"><i class="sw sw-doc"></i>业务单据（不生成凭证）</span>
+          <span class="lg-item"><i class="sw sw-v"></i>提交后自动生成凭证</span>
+          <span class="lg-item"><i class="sw sw-s"></i>存货实物流 / 数量金额账</span>
+          <span class="lg-item" style="gap:4px"><b style="color:#566980">→</b> 单据流转方向</span>
+          <span class="lg-hint">金额单位：人民币元 · 算例不含税价与税额保留至分</span>
+        </div>
+      </div>
+
+      <!-- Inspector -->
+      <aside class="inspector" id="inspector" data-tone="buying" aria-live="polite">
+        <div class="insp-top">
+          <div class="insp-eyebrow"><span class="insp-dot"></span><span id="insp-step">A2 · 采购链</span></div>
+          <span class="insp-kind voucher" id="insp-kind">自动生成凭证</span>
+        </div>
+        <h3 id="insp-title">采购入库 · 暂估入账</h3>
+        <p class="insp-desc" id="insp-desc">正在加载节点说明…</p>
+        <div class="insp-tags" id="insp-tags"></div>
+        <div class="insp-block" id="insp-entry-block">
+          <div class="k" id="insp-entry-kicker">自动生成凭证</div>
+          <div class="entry-box"><div class="entry-list" id="insp-entries"></div></div>
+        </div>
+        <div class="insp-note" id="insp-note"><b>要点</b>正在加载…</div>
+        <div class="insp-small" id="insp-small" hidden><b>小规模纳税人差异</b><span></span></div>
+        <div class="insp-actions">
+          <a class="insp-link" id="insp-entry-link" href="#voucher-1">查看完整分录 ↓</a>
+          <div class="insp-nav">
+            <button type="button" id="prev-node">← 上一步</button>
+            <button type="button" id="next-node">下一步 →</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ LEDGER ============ -->
+  <section id="ledger">
+    <div class="sec-head">
+      <div>
+        <div class="kicker"><span class="num">02</span><span class="line"></span><span>VOUCHERS &amp; EXAMPLE</span></div>
+        <h2>跟着 100 部手机，把 7 张凭证走一遍</h2>
+        <p class="sec-lead">以下按「一般纳税人 + 13% 增值税专用发票 + 移动加权平均」演示，金额单位：人民币元。所有凭证均由对应业务单据提交后自动生成，借贷自动平衡。</p>
+      </div>
+      <div class="sec-meta">一般纳税人 · 13% 专票</div>
+    </div>
+
+    <div class="ledger-grid">
+      <!-- Phase 1: Procurement -->
+      <div class="ledger-col">
+        <div class="phase-head buy">
+          <span class="ph-index">阶段一</span>
+          <div>
+            <h3>采购与付款</h3>
+            <p>采购入库 → 采购发票 → 付款单 · 3 张凭证</p>
+          </div>
+          <div class="ph-amt">¥142,380<small>价税合计</small></div>
+        </div>
+
+        <article class="v-card warm" id="voucher-1">
+          <header class="v-head">
+            <span class="v-code">凭证 01</span>
+            <div class="v-heading">
+              <h3>采购入库 · 暂估入账</h3>
+              <p>来源：采购入库单 SE-202612-0001 · 仓库：原料仓 · 100 套物料</p>
+            </div>
+            <span class="v-status">自动生成</span>
+          </header>
+          <div class="v-table-wrap">
+            <table class="v-table">
+              <thead><tr><th class="c-dc">方向</th><th>会计科目</th><th class="c-num">借方</th><th class="c-num">贷方</th></tr></thead>
+              <tbody>
+                <tr><td><span class="dc dr">借</span></td><td><b>1403</b> 原材料</td><td class="num">126,000.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc cr">贷</span></td><td><b>2202</b> 应付账款—武汉精密电子</td><td class="num"><span class="empty">—</span></td><td class="num">126,000.00</td></tr>
+              </tbody>
+              <tfoot><tr><td colspan="2">合计</td><td class="num">126,000.00</td><td class="num">126,000.00</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="v-balance"><span class="tick">✓</span>借贷平衡 <b>¥126,000.00</b></div>
+          <p class="v-note"><b>口径</b>一般纳税人按不含税采购价暂估入库；小规模纳税人按价税合计 <code>142,380.00</code> 暂估入库。此时发票未到，不确认进项税。</p>
+        </article>
+
+        <article class="v-card warm" id="voucher-2">
+          <header class="v-head">
+            <span class="v-code">凭证 02</span>
+            <div class="v-heading">
+              <h3>采购发票 · 冲暂估、确认应付</h3>
+              <p>来源：采购发票 PI-202612-0001 · 不含税 ¥126,000 + 进项税 ¥16,380</p>
+            </div>
+            <span class="v-status">自动生成</span>
+          </header>
+          <div class="v-table-wrap">
+            <table class="v-table">
+              <thead><tr><th class="c-dc">方向</th><th>会计科目</th><th class="c-num">借方</th><th class="c-num">贷方</th></tr></thead>
+              <tbody>
+                <tr><td><span class="dc dr">借</span></td><td><b>2202</b> 应付账款—武汉精密电子（冲回暂估）</td><td class="num">126,000.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc dr">借</span></td><td><b>2221.01.01</b> 应交税费—应交增值税（进项税额）</td><td class="num">16,380.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc cr">贷</span></td><td><b>2202</b> 应付账款—武汉精密电子</td><td class="num"><span class="empty">—</span></td><td class="num">142,380.00</td></tr>
+              </tbody>
+              <tfoot><tr><td colspan="2">合计</td><td class="num">142,380.00</td><td class="num">142,380.00</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="v-balance"><span class="tick">✓</span>借贷平衡 <b>¥142,380.00</b></div>
+          <p class="v-note"><b>价差处理</b>若发票不含税价与暂估额不一致，差额计入 <code>1404 材料成本差异</code>，不直接改存货科目，确保存货明细账与总账始终可勾稽。本算例暂估价 = 发票价，价差为 0。</p>
+        </article>
+
+        <article class="v-card warm" id="voucher-3">
+          <header class="v-head">
+            <span class="v-code">凭证 03</span>
+            <div class="v-heading">
+              <h3>付款单 · 核销应付</h3>
+              <p>来源：付款单 PM-202612-0001 · 银行转账 · 关联采购发票核销</p>
+            </div>
+            <span class="v-status">自动生成</span>
+          </header>
+          <div class="v-table-wrap">
+            <table class="v-table">
+              <thead><tr><th class="c-dc">方向</th><th>会计科目</th><th class="c-num">借方</th><th class="c-num">贷方</th></tr></thead>
+              <tbody>
+                <tr><td><span class="dc dr">借</span></td><td><b>2202</b> 应付账款—武汉精密电子</td><td class="num">142,380.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc cr">贷</span></td><td><b>1002</b> 银行存款</td><td class="num"><span class="empty">—</span></td><td class="num">142,380.00</td></tr>
+              </tbody>
+              <tfoot><tr><td colspan="2">合计</td><td class="num">142,380.00</td><td class="num">142,380.00</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="v-balance"><span class="tick">✓</span>借贷平衡 <b>¥142,380.00</b></div>
+          <p class="v-note"><b>闭环校验</b>暂估应付 <code>126,000</code> + 发票净增应付 <code>16,380</code> − 付款 <code>142,380</code> = <code>0</code>，该供应商应付余额结清。分次付款时按核销金额逐步冲减。</p>
+        </article>
+      </div>
+
+      <!-- Phase 2: Manufacturing -->
+      <div class="ledger-col">
+        <div class="phase-head mfg">
+          <span class="ph-index">阶段二</span>
+          <div>
+            <h3>生产与完工</h3>
+            <p>生产领料 → 直接人工 → 制造费用 → 完工入库 · 4 张凭证</p>
+          </div>
+          <div class="ph-amt">¥146,000<small>完工总成本</small></div>
+        </div>
+
+        <article class="v-card" id="voucher-4">
+          <header class="v-head">
+            <span class="v-code">凭证 04</span>
+            <div class="v-heading">
+              <h3>生产领料 · 材料转入生产成本</h3>
+              <p>来源：生产领料单 · 原料仓 → 在制品仓 · 100 套物料</p>
+            </div>
+            <span class="v-status">自动生成</span>
+          </header>
+          <div class="v-table-wrap">
+            <table class="v-table">
+              <thead><tr><th class="c-dc">方向</th><th>会计科目</th><th class="c-num">借方</th><th class="c-num">贷方</th></tr></thead>
+              <tbody>
+                <tr><td><span class="dc dr">借</span></td><td><b>4001.01</b> 生产成本—基本生产成本</td><td class="num">126,000.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc cr">贷</span></td><td><b>1403</b> 原材料</td><td class="num"><span class="empty">—</span></td><td class="num">126,000.00</td></tr>
+              </tbody>
+              <tfoot><tr><td colspan="2">合计</td><td class="num">126,000.00</td><td class="num">126,000.00</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="v-balance"><span class="tick">✓</span>借贷平衡 <b>¥126,000.00</b></div>
+          <p class="v-note"><b>计价引擎</b>领料成本 = 100 套 × ¥1,260。若存货采用先进先出、月末一次加权或个别计价，由库存引擎按对应方法计算并写入凭证。</p>
+        </article>
+
+        <article class="v-card" id="voucher-5">
+          <header class="v-head">
+            <span class="v-code">凭证 05</span>
+            <div class="v-heading">
+              <h3>费用归集 · 直接人工</h3>
+              <p>来源：费用归集单（labor）· 100 部 × ¥120 / 部</p>
+            </div>
+            <span class="v-status">自动生成</span>
+          </header>
+          <div class="v-table-wrap">
+            <table class="v-table">
+              <thead><tr><th class="c-dc">方向</th><th>会计科目</th><th class="c-num">借方</th><th class="c-num">贷方</th></tr></thead>
+              <tbody>
+                <tr><td><span class="dc dr">借</span></td><td><b>4001.01</b> 生产成本—基本生产成本</td><td class="num">12,000.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc cr">贷</span></td><td><b>2211.01</b> 应付职工薪酬—工资</td><td class="num"><span class="empty">—</span></td><td class="num">12,000.00</td></tr>
+              </tbody>
+              <tfoot><tr><td colspan="2">合计</td><td class="num">12,000.00</td><td class="num">12,000.00</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="v-balance"><span class="tick">✓</span>借贷平衡 <b>¥12,000.00</b></div>
+          <p class="v-note"><b>归集口径</b>直接人工按产品线/工单归集到 <code>4001.01</code>。贷方科目由费用单选择的对方科目决定（本例为应付职工薪酬—工资）。</p>
+        </article>
+
+        <article class="v-card" id="voucher-6">
+          <header class="v-head">
+            <span class="v-code">凭证 06</span>
+            <div class="v-heading">
+              <h3>费用归集 · 制造费用（归集 + 结转）</h3>
+              <p>来源：费用归集单（overhead）· 100 部 × ¥80 / 部 · 同一凭证内结转</p>
+            </div>
+            <span class="v-status">自动生成</span>
+          </header>
+          <div class="v-table-wrap">
+            <table class="v-table">
+              <thead><tr><th class="c-dc">方向</th><th>会计科目</th><th class="c-num">借方</th><th class="c-num">贷方</th></tr></thead>
+              <tbody>
+                <tr><td><span class="dc dr">借</span></td><td><b>4101.06</b> 制造费用—其他</td><td class="num">8,000.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc cr">贷</span></td><td><b>1002</b> 银行存款 等对方科目</td><td class="num"><span class="empty">—</span></td><td class="num">8,000.00</td></tr>
+                <tr class="subrow"><td><span class="dc dr">借</span></td><td><b>4001.01</b> 生产成本—基本生产成本</td><td class="num">8,000.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc cr">贷</span></td><td><b>4101.06</b> 制造费用—其他</td><td class="num"><span class="empty">—</span></td><td class="num">8,000.00</td></tr>
+              </tbody>
+              <tfoot><tr><td colspan="2">合计</td><td class="num">16,000.00</td><td class="num">16,000.00</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="v-balance"><span class="tick">✓</span>借贷平衡 <b>¥16,000.00</b></div>
+          <p class="v-note"><b>两步一证</b>先把制造费用归集到 <code>4101.06</code>，再在同一张凭证内结转到 <code>4001.01</code>；制造费用科目期末余额归零。归集后生产成本累计 <code>126,000 + 12,000 + 8,000 = 146,000</code>。</p>
+        </article>
+
+        <article class="v-card fire" id="voucher-7">
+          <header class="v-head">
+            <span class="v-code">凭证 07</span>
+            <div class="v-heading">
+              <h3>完工入库 · 结转库存商品</h3>
+              <p>来源：完工入库单 · 在制品仓 → 成品仓 · 智能手机 100 部</p>
+            </div>
+            <span class="v-status">自动生成</span>
+          </header>
+          <div class="v-table-wrap">
+            <table class="v-table">
+              <thead><tr><th class="c-dc">方向</th><th>会计科目</th><th class="c-num">借方</th><th class="c-num">贷方</th></tr></thead>
+              <tbody>
+                <tr><td><span class="dc dr">借</span></td><td><b>1405.01</b> 库存商品—产成品</td><td class="num">146,000.00</td><td class="num"><span class="empty">—</span></td></tr>
+                <tr><td><span class="dc cr">贷</span></td><td><b>4001.01</b> 生产成本—基本生产成本</td><td class="num"><span class="empty">—</span></td><td class="num">146,000.00</td></tr>
+              </tbody>
+              <tfoot><tr><td colspan="2">合计</td><td class="num">146,000.00</td><td class="num">146,000.00</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="v-balance"><span class="tick">✓</span>借贷平衡 <b>¥146,000.00</b></div>
+          <p class="v-note"><b>单位成本</b>146,000 ÷ 100 = <code>¥1,460 / 部</code>。在制品仓同步按完工比例耗用已领原料；完工入库后生产成本 <code>4001.01</code> 余额为 0，成品仓结存 100 部。</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="ledger-bottom">
+      <article class="bottom-card" id="sales-extension">
+        <div class="bc-head">
+          <span class="bc-tag">销售延伸</span>
+          <div>
+            <h3>卖掉这 100 部手机：发货 → 开票 → 收款</h3>
+            <p>假设不含税售价 ¥2,000 / 部，合计 ¥200,000；销项税 13% = ¥26,000；价税合计 ¥226,000。</p>
+          </div>
+        </div>
+        <div class="sales-grid">
+          <div class="sale-step">
+            <h4><i>01</i>销售发货</h4>
+            <div class="sale-line"><span><b>借 5401</b> 主营业务成本</span><em>146,000.00</em></div>
+            <div class="sale-line"><span><b>贷 1405.01</b> 库存商品—产成品</span><em>146,000.00</em></div>
+          </div>
+          <div class="sale-step">
+            <h4><i>02</i>销售发票</h4>
+            <div class="sale-line"><span><b>借 1122</b> 应收账款</span><em>226,000.00</em></div>
+            <div class="sale-line"><span><b>贷 5001.01</b> 主营业务收入</span><em>200,000.00</em></div>
+            <div class="sale-line"><span><b>贷 2221.01.02</b> 销项税额</span><em>26,000.00</em></div>
+          </div>
+          <div class="sale-step">
+            <h4><i>03</i>收款单</h4>
+            <div class="sale-line"><span><b>借 1002</b> 银行存款</span><em>226,000.00</em></div>
+            <div class="sale-line"><span><b>贷 1122</b> 应收账款</span><em>226,000.00</em></div>
+          </div>
+        </div>
+        <p class="bc-foot"><b>毛利</b> = 200,000 − 146,000 = <b>54,000</b>（单部 540 元）。销售发货单提交时点即结转成本，销售发票确认收入与销项税；如果采用「开票即出库」合并模式，发货与开票合并处理。</p>
+      </article>
+
+      <article class="bottom-card small-tax">
+        <div class="bc-head">
+          <span class="bc-tag">小规模对照</span>
+          <div>
+            <h3>同一笔采购，小规模纳税人怎么记？</h3>
+            <p>进项税不可抵扣，采购成本按「价税合计」入账；销售端按征收率走简易计税。</p>
+          </div>
+        </div>
+        <div class="small-list">
+          <div class="small-item">
+            <span class="si-k">采购入库</span>
+            <span class="si-v"><b>借 1403</b> 原材料 <b>142,380.00</b> ／ <b>贷 2202</b> 应付账款 <b>142,380.00</b></span>
+          </div>
+          <div class="small-item">
+            <span class="si-k">采购发票</span>
+            <span class="si-v">不确认进项税；按价税合计 <b>142,380.00</b> 冲回暂估并确认应付，无 <code>2221.01.01</code> 税额可拆。</span>
+          </div>
+          <div class="small-item">
+            <span class="si-k">付款单</span>
+            <span class="si-v"><b>借 2202</b> 应付账款 <b>142,380.00</b> ／ <b>贷 1002</b> 银行存款 <b>142,380.00</b>（与一般纳税人相同）</span>
+          </div>
+          <div class="small-result">
+            <b>成本结果</b>：材料含税 ¥1,423.80 / 部（¥142,380 ÷ 100）；人工 ¥120、制造费用 ¥80 不变时，单部完工成本 <b>¥1,623.80</b>，100 部总成本 <b>¥162,380</b>。销售开票时税额贷记 <code>2221.18 简易计税</code>。
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ RULES ============ -->
+  <section id="rules">
+    <div class="sec-head">
+      <div>
+        <div class="kicker"><span class="num">03</span><span class="line"></span><span>RULES &amp; CONTROLS</span></div>
+        <h2>口径与边界：把特殊情况也说清</h2>
+        <p class="sec-lead">商贸与制造并存、一般纳税人与小规模并存、四种计价方法并存——规则不靠记忆，靠单据类型与档案配置自动落到凭证上。</p>
+      </div>
+      <div class="sec-meta">商贸 + 制造 · 双税制 · 四计价</div>
+    </div>
+
+    <div class="rules-grid">
+      <article class="rule-card span-7">
+        <div class="rule-head">
+          <span class="rule-no">01</span>
+          <div>
+            <h3>纳税人类别：同一笔采购，两条入账口径</h3>
+            <p>纳税人类型由企业档案与业务日期确定，系统在入库与开票时自动选择含税 / 不含税口径和对应税金科目。</p>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="tax-table">
+            <thead>
+              <tr><th>环节</th><th class="gen">一般纳税人（13% 专票）</th><th class="small">小规模纳税人</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>采购入库</td>
+                <td class="gen-cell">成本按不含税价 <code>126,000</code>；<br>借 1403 原材料 / 贷 2202 应付账款</td>
+                <td class="small-cell">成本按价税合计 <code>142,380</code>；<br>借 1403 原材料 / 贷 2202 应付账款</td>
+              </tr>
+              <tr>
+                <td>采购发票</td>
+                <td class="gen-cell">冲暂估应付 <code>126,000</code>，借进项税 <code>16,380</code>（2221.01.01），贷应付 <code>142,380</code></td>
+                <td class="small-cell">不确认进项税；按价税合计冲暂估并确认应付 <code>142,380</code>，无税金可拆</td>
+              </tr>
+              <tr>
+                <td>付款单</td>
+                <td class="gen-cell">借 2202 应付账款 / 贷 1002 银行存款 <code>142,380</code></td>
+                <td class="small-cell">借 2202 应付账款 / 贷 1002 银行存款 <code>142,380</code></td>
+              </tr>
+              <tr>
+                <td>销售开票</td>
+                <td class="gen-cell">税额贷记 <code>2221.01.02</code> 应交增值税（销项税额）</td>
+                <td class="small-cell">税额贷记 <code>2221.18</code> 应交税费—简易计税</td>
+              </tr>
+              <tr>
+                <td>单部完工成本</td>
+                <td class="gen-cell"><span class="strong">¥1,460.00</span>（材料 1,260 + 人工 120 + 制造费用 80）</td>
+                <td class="small-cell"><span class="strong">¥1,623.80</span>（材料含税 1,423.80 + 人工 120 + 制造费用 80）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tax-foot"><b>记住一句话：</b>纳税人类型决定采购成本的含税口径。一般纳税人看到的是「不含税成本 + 可抵扣进项」，小规模看到的是「价税合计进成本」；制造领料成本会随着存货账面成本自动变化。</div>
+      </article>
+
+      <article class="rule-card span-5">
+        <div class="rule-head">
+          <span class="rule-no">02</span>
+          <div>
+            <h3>四种存货计价方法</h3>
+            <p>计价方法配置在存货档案；出库成本统一由库存引擎计算，并写入对应凭证。</p>
+          </div>
+        </div>
+        <div class="valuation-grid">
+          <div class="val-tile">
+            <h4>移动加权平均 <span class="val-tag">默认</span></h4>
+            <p>按（存货, 仓库）逐笔重放；每次入库重算结存均价，出库按当前结存均价结转。</p>
+          </div>
+          <div class="val-tile">
+            <h4>先进先出 <span class="val-tag">FIFO</span></h4>
+            <p>按（存货, 仓库）维护成本层，出库从最早成本层依次扣减；调拨按源仓成本形成新层。</p>
+          </div>
+          <div class="val-tile">
+            <h4>月末一次加权平均 <span class="val-tag">期间</span></h4>
+            <p>按（存货, 仓库, 期间）以期初 + 本期全部入库计算加权单价；同期间出库成本可重算，草稿凭证自动重建。</p>
+          </div>
+          <div class="val-tile">
+            <h4>个别计价 <span class="val-tag">批次</span></h4>
+            <p>以批次号 <code>lot_code</code> 为成本对象；出入库必须指定批次，调拨按同批次结转。</p>
+          </div>
+        </div>
+        <p class="rule-tip"><b>成本冻结：</b>除月末一次加权平均的期间重算外，任何会使已提交出库成本变化的新增 / 取消操作都会被拒绝，避免历史成本被悄悄改写。同一存货不建议中途切换计价方法。</p>
+      </article>
+
+      <article class="rule-card span-7">
+        <div class="rule-head">
+          <span class="rule-no">03</span>
+          <div>
+            <h3>部分完工：按剩余计划数量比例结转</h3>
+            <p>完工入库不必等到全部做完；分批入库时，成本与在制品原料都按「本次完工数量 ÷ 剩余计划数量」结转。</p>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div><span class="fx-k">本次结转成本 =</span> <span class="fx">剩余累计生产成本 × 本次完工数量 ÷ 剩余计划数量</span></div>
+          <div><span class="fx-k">最后一批 =</span> <span class="fx">剩余累计生产成本全额转出（吸收尾差）</span></div>
+          <div><span class="fx-k">原料耗用 =</span> <span class="fx">剩余已领原料 × 本次完工数量 ÷ 剩余计划数量</span>（最后一次全部耗用）</div>
+        </div>
+        <div class="partial-bar" role="img" aria-label="计划100部中先完工60部，结转87600元；剩余40部再结转58400元">
+          <span class="pb-1">已完工 60 部 · 结转 87,600</span>
+          <span class="pb-2">剩余 40 部 · 结转 58,400</span>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="p-table">
+            <thead><tr><th>批次</th><th>完工数量</th><th>本次结转成本</th><th>在制品原料耗用</th><th>4001.01 余额</th></tr></thead>
+            <tbody>
+              <tr><td>第 1 次完工</td><td>60 部</td><td class="num">146,000 × 60 ÷ 100 = 87,600</td><td>100 套 × 60 ÷ 100 = 60 套</td><td class="num">58,400</td></tr>
+              <tr><td>第 2 次完工</td><td>40 部</td><td class="num">(146,000 − 87,600) × 40 ÷ 40 = 58,400</td><td>剩余 40 套全部耗用</td><td class="num">0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="rule-tip"><b>说明：</b>分批完工期间工单保持「生产中」；累计完工数量达到计划数量后自动变为「已完工」。尾差归最后一批，保证累计结转成本恰好等于归集总额。</p>
+      </article>
+
+      <article class="rule-card span-5">
+        <div class="rule-head">
+          <span class="rule-no">04</span>
+          <div>
+            <h3>异常与红线：先冲业务，再动总账</h3>
+            <p>所有冲销都保留来源链与审计轨迹，不允许绕过单据直接改余额。</p>
+          </div>
+        </div>
+        <ul class="risk-list">
+          <li><span class="risk-ico">退</span><span><b>采购退货：</b>红冲应付、进项转出、冲减存货成本；已开票或已退货的入库单不能直接取消，需先处理发票 / 退货单。</span></li>
+          <li><span class="risk-ico">红</span><span><b>红字发票：</b>只红冲金额（应付、进项税、价差），<b>不移动库存数量</b>；退货才动库存。</span></li>
+          <li><span class="risk-ico">锁</span><span><b>取消保护：</b>已完工工单必须先取消完工入库单，才能取消领料单 / 费用归集单；已耗用原料受库存数量校验保护。</span></li>
+          <li><span class="risk-ico">期</span><span><b>期间控制：</b>已结账期间禁止新增或修改单据；月末一次加权平均只在同期间内重算成本，并同步重建草稿凭证。</span></li>
+          <li><span class="risk-ico">勾</span><span><b>勾稽关系：</b>存货明细账数量金额 = 总账存货科目；生产成本 <code>4001.01</code> 余额 = 在制品仓结存成本（WIP 台账）。</span></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ PATH ============ -->
+  <section id="path">
+    <div class="sec-head">
+      <div>
+        <div class="kicker"><span class="num">04</span><span class="line"></span><span>HOW TO OPERATE</span></div>
+        <h2>在 AccuCount 里，照着这条路径走</h2>
+        <p class="sec-lead">从空白账套到一张完整闭环，按下面四步操作。所有下拉选择器底部都带「新增…」入口，保存后自动选中并刷新档案，不需要离开当前单据。</p>
+      </div>
+      <div class="sec-meta">UI 操作路径 · 对应 v0.6.0</div>
+    </div>
+
+    <div class="path-grid">
+      <article class="path-card c1">
+        <div class="path-top"><span class="path-name">建档案</span><span class="path-no">01</span></div>
+        <div class="path-kicker">MASTER DATA</div>
+        <ul class="path-list">
+          <li><b>往来单位</b>：在「供应商（采购业务）」页签新增供应商；客户在「客户（销售业务）」页签新增。</li>
+          <li><b>存货档案</b>：新增 5 项原材料与成品「智能手机」，设置税率与计价方法。</li>
+          <li><b>仓库</b>：新增原料仓（普通）、在制品仓（在制品）、成品仓（普通）。</li>
+          <li><b>BOM 清单</b>：成品选智能手机，原料 5 行，每行数量 1。</li>
+        </ul>
+        <div class="path-mini warm"><b>快捷建档：</b>在采购订单、BOM、工单等单据中，直接点供应商 / 存货 / 仓库下拉底部「新增…」，保存后自动选中，不必先退出单据。</div>
+      </article>
+
+      <article class="path-card c2">
+        <div class="path-top"><span class="path-name">采购链</span><span class="path-no">02</span></div>
+        <div class="path-kicker">PROCUREMENT</div>
+        <ul class="path-list">
+          <li><b>采购订单</b>：采购管理 → 新建采购订单 → 选供应商、原料、数量 100、单价、13% 税率 → 保存并提交。</li>
+          <li><b>采购入库</b>：订单行点「下推」→ 采购入库 → 仓库选原料仓 → 提交（生成凭证 01）。</li>
+          <li><b>采购发票</b>：新增采购发票，引用入库单 → 核对数量、金额与税额 → 提交（生成凭证 02）。</li>
+          <li><b>付款单</b>：新增付款单，选择供应商并关联发票核销 → 提交（生成凭证 03）。</li>
+        </ul>
+        <div class="path-mini"><b>核对点：</b>采购订单与 BOM 只需业务提交，不产生凭证；凭证从采购入库开始。</div>
+      </article>
+
+      <article class="path-card c3">
+        <div class="path-top"><span class="path-name">制造链</span><span class="path-no">03</span></div>
+        <div class="path-kicker">MANUFACTURING</div>
+        <ul class="path-list">
+          <li><b>BOM</b>：生产管理 → BOM 清单 → 新增并保存，确认已启用。</li>
+          <li><b>生产工单</b>：新建 → 选 BOM、计划数量 100、三个仓库 → 保存并「下达」。</li>
+          <li><b>生产领料</b>：工单行点「领料」→ 按 BOM 预填原料与数量 → 提交（生成凭证 04）。</li>
+          <li><b>费用归集</b>：分别录入直接人工 12,000、制造费用 8,000（生成凭证 05、06）。</li>
+          <li><b>完工入库</b>：工单行点「完工入库」→ 100 部 → 成品仓 → 提交（生成凭证 07）。</li>
+        </ul>
+        <div class="path-mini"><b>前置条件：</b>新建工单前至少有一条启用的 BOM；在制品仓类型选「在制品」。</div>
+      </article>
+
+      <article class="path-card c4">
+        <div class="path-top"><span class="path-name">查账与销售</span><span class="path-no">04</span></div>
+        <div class="path-kicker">CHECK &amp; SALES</div>
+        <ul class="path-list">
+          <li><b>查凭证</b>：按来源单据（采购入库、领料单、完工入库等）查看自动生成的凭证与分录。</li>
+          <li><b>查存货</b>：存货明细账看数量金额；在产品台账核对在制品仓结存与 4001.01 余额。</li>
+          <li><b>销售延伸</b>：销售订单 → 下推销售发货（结转成本）→ 销售发票（确认收入、销项税）→ 收款单核销应收。</li>
+          <li><b>期末</b>：检查存货勾稽与损益结转后，再执行期间结账。</li>
+        </ul>
+        <div class="path-mini"><b>全链闭环：</b>采购付款 → 原料入库 → 领料生产 → 完工入库 → 销售回款。</div>
+      </article>
+    </div>
+
+    <div class="accept-box">
+      <div class="accept-copy">
+        <div class="eyebrow">ACCEPTANCE CHECK · 走完一遍看三个数</div>
+        <h3>怎样确认这条链是通的？</h3>
+        <p>按上面的算例在测试账套里从采购订单走到完工入库，核对下面三个结果；再打开凭证列表，应恰好看到 7 张自动生成、借贷平衡的凭证。</p>
+      </div>
+      <div class="accept-grid">
+        <div class="accept-item"><b>146,000<small>元</small></b><span>领料 126,000 + 人工 12,000 + 制造费用 8,000，归集到 4001.01</span></div>
+        <div class="accept-item"><b>0<small>元</small></b><span>完工入库后 4001.01 余额为 0，在制品仓结存为 0</span></div>
+        <div class="accept-item"><b>1,460<small>元 / 部</small></b><span>成品仓 100 部，库存商品 1405.01 余额 146,000</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div><b>AccuCount · 业财一体记账</b>　流程图依据 v0.6.0 后端引擎梳理：<span style="font-family:var(--mono);font-size:10.6px">trade.py · inventory.py · manufacturing.py</span></div>
+    <div>手机算例仅用于说明业务与核算逻辑，金额单位：人民币元 · 更新于 2026-12-19</div>
+  </footer>
+
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  var NODES = {
+    'po': {
+      tone:'buying', step:'A1 · 采购链', kind:'业务单据', kindTone:'doc', entryKicker:'不生成凭证',
+      title:'采购订单',
+      desc:'锁定供应商、物料、数量与价格。它代表采购承诺，不移动库存，也不生成会计凭证。',
+      tags:['100 套物料','不含税 126,000','进项税 16,380','价税合计 142,380'],
+      groups:[],
+      note:'订单提交后可下推采购入库；真正影响存货和总账的是入库单提交时点。',
+      small:'小规模纳税人：订单不产生凭证；到入库时按价税合计 142,380 暂估，不拆分进项税。',
+      entryId:null
+    },
+    'purchase-in': {
+      tone:'buying', step:'A2 · 采购链', kind:'自动生成凭证', kindTone:'voucher', entryKicker:'自动生成凭证 · 采购入库（暂估）',
+      title:'采购入库 · 暂估入账',
+      desc:'货到票未到：仓库先收料，财务按不含税采购价暂估入库，同时挂供应商应付。库存流水与凭证同时生成。',
+      tags:['仓库：原料仓','入库成本 126,000','计价引擎结转'],
+      groups:[{
+        lines:[
+          {dc:'借', code:'1403', name:'原材料', amt:'126,000.00'},
+          {dc:'贷', code:'2202', name:'应付账款—武汉精密电子', amt:'126,000.00'}
+        ],
+        balance:'126,000.00', balanceLabel:'借贷平衡'
+      }],
+      note:'一般纳税人按不含税暂估；小规模按价税合计 142,380 暂估。暂估不是最终成本，等发票到达后冲回。',
+      small:'借 1403 原材料 142,380.00 ／ 贷 2202 应付账款 142,380.00',
+      entryId:'voucher-1'
+    },
+    'purchase-invoice': {
+      tone:'buying', step:'A3 · 采购链', kind:'自动生成凭证', kindTone:'voucher', entryKicker:'自动生成凭证 · 采购发票',
+      title:'采购发票 · 冲暂估、确认应付',
+      desc:'发票到达后，先冲回入库时的暂估应付，再按价税合计确认正式应付；一般纳税人同时确认可抵扣进项税。',
+      tags:['13% 专票','进项税 16,380','价税合计 142,380','价差 0'],
+      groups:[{
+        lines:[
+          {dc:'借', code:'2202', name:'应付账款—武汉精密电子（冲回暂估）', amt:'126,000.00'},
+          {dc:'借', code:'2221.01.01', name:'应交税费—应交增值税（进项税额）', amt:'16,380.00'},
+          {dc:'贷', code:'2202', name:'应付账款—武汉精密电子', amt:'142,380.00'}
+        ],
+        balance:'142,380.00', balanceLabel:'借贷平衡'
+      }],
+      note:'发票不含税价与暂估额有差异时，差额计入 1404 材料成本差异，不直接改存货科目，保证存货明细账与总账可勾稽。',
+      small:'不确认进项税；按价税合计 142,380 冲暂估并确认应付，无税额可拆。',
+      entryId:'voucher-2'
+    },
+    'payment': {
+      tone:'buying', step:'A4 · 采购链', kind:'自动生成凭证', kindTone:'voucher', entryKicker:'自动生成凭证 · 付款单',
+      title:'付款单 · 核销应付',
+      desc:'向供应商支付货款，冲减应付账款。付款单关联采购发票核销后，该供应商应付余额归零，采购链闭环。',
+      tags:['银行转账 142,380','核销应付','闭环完成'],
+      groups:[{
+        lines:[
+          {dc:'借', code:'2202', name:'应付账款—武汉精密电子', amt:'142,380.00'},
+          {dc:'贷', code:'1002', name:'银行存款', amt:'142,380.00'}
+        ],
+        balance:'142,380.00', balanceLabel:'借贷平衡'
+      }],
+      note:'若分次付款，付款单可多次引用同一发票，按核销金额逐步冲减应付余额。',
+      small:'付款金额与分录相同：借 2202 应付账款 142,380.00 ／ 贷 1002 银行存款 142,380.00。',
+      entryId:'voucher-3'
+    },
+    'bom': {
+      tone:'mfg', step:'B1 · 制造链', kind:'业务单据', kindTone:'doc', entryKicker:'不生成凭证',
+      title:'BOM 清单',
+      desc:'定义「1 部智能手机」的标准用料：屏幕 300 + 主板 800 + 电池 80 + 外壳 60 + 辅料 20 = 1,260 元。',
+      tags:['屏幕 300','主板 800','电池 80','外壳 60','辅料 20'],
+      groups:[],
+      note:'BOM 只维护标准用量与损耗率，不移动库存、不生成凭证；生产工单按它生成用料快照。',
+      small:null,
+      entryId:null
+    },
+    'work-order': {
+      tone:'mfg', step:'B2 · 制造链', kind:'业务单据', kindTone:'doc', entryKicker:'不生成凭证',
+      title:'生产工单 · 100 部',
+      desc:'选择已启用 BOM 和计划数量，系统带出用料快照；指定原料仓、在制品仓、成品仓。下达后状态变为「生产中」。',
+      tags:['BOM-0001','计划 100 部','用料快照 100 套','不生成凭证'],
+      groups:[],
+      note:'工单本身不生成凭证；后续领料、费用归集、完工入库才触发库存与总账。',
+      small:null,
+      entryId:null
+    },
+    'material-issue': {
+      tone:'mfg', step:'B3 · 制造链', kind:'自动生成凭证', kindTone:'voucher', entryKicker:'自动生成凭证 · 生产领料',
+      title:'生产领料 · 材料进生产成本',
+      desc:'按 BOM 预填领料明细，将 100 套原料从原料仓转到在制品仓；库存引擎按存货计价方法计算领料成本。',
+      tags:['原料仓 → 在制品仓','领料成本 126,000','100 套用料'],
+      groups:[{
+        lines:[
+          {dc:'借', code:'4001.01', name:'生产成本—基本生产成本', amt:'126,000.00'},
+          {dc:'贷', code:'1403', name:'原材料', amt:'126,000.00'}
+        ],
+        balance:'126,000.00', balanceLabel:'借贷平衡'
+      }],
+      note:'领料成本取决于存货档案的计价方法：移动加权、先进先出、月末一次加权或个别计价。',
+      small:'若材料入库含税，领料成本随存货账面成本同步变为 142,380，分录科目不变。',
+      entryId:'voucher-4'
+    },
+    'cost-collect': {
+      tone:'mfg', step:'B4 · 制造链', kind:'自动生成凭证 · 2 张', kindTone:'voucher', entryKicker:'自动生成凭证 · 2 张费用归集凭证',
+      title:'费用归集 · 人工与制造费用',
+      desc:'把直接人工和制造费用计入生产成本。制造费用先归集到 4101.06，再在同一凭证内结转到 4001.01。',
+      tags:['直接人工 12,000','制造费用 8,000','归集后生产成本 146,000'],
+      groups:[
+        {
+          label:'凭证 05 · 直接人工',
+          lines:[
+            {dc:'借', code:'4001.01', name:'生产成本—基本生产成本', amt:'12,000.00'},
+            {dc:'贷', code:'2211.01', name:'应付职工薪酬—工资', amt:'12,000.00'}
+          ],
+          balance:'12,000.00', balanceLabel:'借贷平衡'
+        },
+        {
+          label:'凭证 06 · 制造费用（归集 + 结转）',
+          lines:[
+            {dc:'借', code:'4101.06', name:'制造费用—其他', amt:'8,000.00'},
+            {dc:'贷', code:'1002', name:'银行存款 等对方科目', amt:'8,000.00'},
+            {dc:'借', code:'4001.01', name:'生产成本—基本生产成本', amt:'8,000.00'},
+            {dc:'贷', code:'4101.06', name:'制造费用—其他', amt:'8,000.00'}
+          ],
+          balance:'8,000.00', balanceLabel:'归集与结转各 8,000'
+        }
+      ],
+      note:'费用单按「直接人工」或「制造费用」录入；归集后 4001.01 累计余额 = 126,000 + 12,000 + 8,000 = 146,000。',
+      small:null,
+      entryId:'voucher-5'
+    },
+    'finished-in': {
+      tone:'mfg', step:'B5 · 制造链', kind:'自动生成凭证', kindTone:'voucher', entryKicker:'自动生成凭证 · 完工入库',
+      title:'完工入库 · 结转库存商品',
+      desc:'100 部手机完工入成品仓，按完工数量比例把累计生产成本转入库存商品；在制品仓同步按比例耗用已领原料。',
+      tags:['在制品仓 → 成品仓','100 部 × 1,460','库存商品 146,000'],
+      groups:[{
+        lines:[
+          {dc:'借', code:'1405.01', name:'库存商品—产成品', amt:'146,000.00'},
+          {dc:'贷', code:'4001.01', name:'生产成本—基本生产成本', amt:'146,000.00'}
+        ],
+        balance:'146,000.00', balanceLabel:'借贷平衡'
+      }],
+      note:'部分完工时，按「剩余累计成本 × 本次完工数量 ÷ 剩余计划数量」结转；最后一批全额转出并吸收尾差。',
+      small:'若材料成本含税，则本例单部完工成本为 1,623.80，结转总额相应变为 162,380.00。',
+      entryId:'voucher-7'
+    },
+    'raw-wh': {
+      tone:'stock', step:'S1 · 存货视图', kind:'存货实物流', kindTone:'stock', entryKicker:'数量金额账 · 与总账同源',
+      title:'原料仓 · 原材料 1403',
+      desc:'100 套物料入库后，原料仓按「存货 + 仓库 + 批次（个别计价）」维护数量金额账；金额与总账 1403 原材料同源。',
+      tags:['入库 100 套','账面 126,000','对应 1403 原材料'],
+      groups:[],
+      note:'采购发票价差进 1404，不直接改原料仓单位成本，因此存货明细账与总账始终可勾稽。',
+      small:null,
+      entryId:'voucher-1'
+    },
+    'wip-wh': {
+      tone:'stock', step:'S2 · 存货视图', kind:'存货实物流', kindTone:'stock', entryKicker:'数量金额账 · 与总账同源',
+      title:'在制品仓 · 生产成本 4001.01',
+      desc:'领料后原料进入在制品仓；完工入库时按完工比例耗用。全部完工后，在制品仓结存数量与金额归零。',
+      tags:['领料 100 套','完工耗用 100 套','WIP 结存 0','对应 4001.01'],
+      groups:[],
+      note:'在产品台账与生产成本科目余额对应：本例领料 126,000 + 人工 12,000 + 制造费用 8,000 = 146,000，全额转出。',
+      small:null,
+      entryId:'voucher-7'
+    },
+    'fg-wh': {
+      tone:'stock', step:'S3 · 存货视图', kind:'存货实物流', kindTone:'stock', entryKicker:'数量金额账 · 与总账同源',
+      title:'成品仓 · 库存商品 1405.01',
+      desc:'完工的 100 部智能手机进入成品仓，单位成本 1,460 元；此后销售发货时按计价方法结转主营业务成本。',
+      tags:['成品 100 部','单位成本 1,460','账面 146,000'],
+      groups:[],
+      note:'成本 = 直接材料 126,000 + 直接人工 12,000 + 制造费用 8,000 = 146,000；单位成本 = 146,000 ÷ 100 = 1,460。',
+      small:null,
+      entryId:'voucher-7'
+    },
+    'sales-out': {
+      tone:'stock', step:'S4 · 销售延伸', kind:'延伸流程', kindTone:'stock', entryKicker:'延伸流程 · 销售发货与开票',
+      title:'销售发货 · 结转主营业务成本',
+      desc:'销售发货单提交时点，库存商品发出并结转成本；销售发票确认收入与销项税，收款单核销应收。',
+      tags:['售价 2,000 / 部','收入 200,000','销项税 26,000','成本 146,000'],
+      groups:[{
+        label:'销售发货 · 结转成本',
+        lines:[
+          {dc:'借', code:'5401', name:'主营业务成本', amt:'146,000.00'},
+          {dc:'贷', code:'1405.01', name:'库存商品—产成品', amt:'146,000.00'}
+        ]
+      },{
+        label:'销售发票 · 确认收入与销项税',
+        lines:[
+          {dc:'借', code:'1122', name:'应收账款', amt:'226,000.00'},
+          {dc:'贷', code:'5001.01', name:'主营业务收入', amt:'200,000.00'},
+          {dc:'贷', code:'2221.01.02', name:'应交税费—应交增值税（销项税额）', amt:'26,000.00'}
+        ],
+        balance:'226,000.00', balanceLabel:'借贷平衡'
+      }],
+      note:'收款单：借 1002 银行存款 226,000 / 贷 1122 应收账款 226,000。毛利 = 200,000 − 146,000 = 54,000。',
+      small:'小规模：销售开票按征收率贷 2221.18 简易计税；收入按不含税金额确认。',
+      entryId:'sales-extension'
+    }
+  };
+
+  var ORDER = ['po','purchase-in','purchase-invoice','payment','bom','work-order','material-issue','cost-collect','finished-in','raw-wh','wip-wh','fg-wh','sales-out'];
+  var currentKey = 'purchase-in';
+  var inspector = document.getElementById('inspector');
+  var nodeButtons = Array.prototype.slice.call(document.querySelectorAll('.node[data-node]'));
+  var entryLink = document.getElementById('insp-entry-link');
+  var prevBtn = document.getElementById('prev-node');
+  var nextBtn = document.getElementById('next-node');
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function renderInspector(key){
+    var n = NODES[key];
+    if(!n) return;
+    currentKey = key;
+    inspector.setAttribute('data-tone', n.tone || 'buying');
+    document.getElementById('insp-step').textContent = n.step;
+    var kindEl = document.getElementById('insp-kind');
+    kindEl.textContent = n.kind;
+    kindEl.className = 'insp-kind ' + (n.kindTone || 'doc');
+    document.getElementById('insp-title').textContent = n.title;
+    document.getElementById('insp-desc').textContent = n.desc;
+
+    var tagsEl = document.getElementById('insp-tags');
+    tagsEl.innerHTML = (n.tags || []).map(function(t){
+      return '<span class="insp-tag">' + escapeHtml(t) + '</span>';
+    }).join('');
+
+    var block = document.getElementById('insp-entry-block');
+    var entriesEl = document.getElementById('insp-entries');
+    document.getElementById('insp-entry-kicker').textContent = n.entryKicker || '会计处理';
+    if(n.groups && n.groups.length){
+      block.hidden = false;
+      entriesEl.innerHTML = n.groups.map(function(g){
+        var label = g.label ? '<div class="entry-label">' + escapeHtml(g.label) + '</div>' : '';
+        var rows = g.lines.map(function(l){
+          var dcCls = l.dc === '借' ? 'dr' : 'cr';
+          return '<div class="erow"><span class="edc ' + dcCls + '">' + l.dc + '</span>' +
+                 '<span class="eacct"><b>' + escapeHtml(l.code) + '</b>' + escapeHtml(l.name) + '</span>' +
+                 '<span class="eamt">' + escapeHtml(l.amt) + '</span></div>';
+        }).join('');
+        var bal = g.balance ? '<div class="ebal"><span>' + escapeHtml(g.balanceLabel || '借贷平衡') + '</span><b>' + escapeHtml(g.balance) + '</b></div>' : '';
+        return '<div class="entry-group">' + label + rows + bal + '</div>';
+      }).join('');
+    } else {
+      block.hidden = true;
+      entriesEl.innerHTML = '';
+    }
+
+    var noteEl = document.getElementById('insp-note');
+    noteEl.innerHTML = '<b>要点</b>' + escapeHtml(n.note || '');
+
+    var smallEl = document.getElementById('insp-small');
+    if(n.small){
+      smallEl.hidden = false;
+      smallEl.innerHTML = '<b>小规模纳税人差异</b><span>' + escapeHtml(n.small) + '</span>';
+    } else {
+      smallEl.hidden = true;
+      smallEl.innerHTML = '';
+    }
+
+    if(n.entryId){
+      entryLink.hidden = false;
+      entryLink.setAttribute('href', '#' + n.entryId);
+      entryLink.setAttribute('data-target', n.entryId);
+      entryLink.textContent = n.entryId === 'sales-extension' ? '查看销售延伸分录 ↓' : (key === 'cost-collect' ? '查看凭证 05–06 ↓' : '查看完整分录 ↓');
+    } else {
+      entryLink.hidden = true;
+      entryLink.removeAttribute('data-target');
+    }
+
+    var idx = ORDER.indexOf(key);
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx < 0 || idx >= ORDER.length - 1;
+
+    nodeButtons.forEach(function(btn){
+      var isActive = btn.getAttribute('data-node') === key;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  }
+
+  function selectNode(key, fromUser){
+    if(!NODES[key]) return;
+    renderInspector(key);
+    if(fromUser && window.matchMedia('(max-width: 1240px)').matches){
+      var rect = inspector.getBoundingClientRect();
+      if(rect.top < 70 || rect.top > window.innerHeight - 120){
+        inspector.scrollIntoView({behavior:'smooth', block:'start'});
+      }
+    }
+  }
+
+  nodeButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      selectNode(btn.getAttribute('data-node'), true);
+    });
+  });
+
+  prevBtn.addEventListener('click', function(){
+    var i = ORDER.indexOf(currentKey);
+    if(i > 0) selectNode(ORDER[i - 1], true);
+  });
+  nextBtn.addEventListener('click', function(){
+    var i = ORDER.indexOf(currentKey);
+    if(i >= 0 && i < ORDER.length - 1) selectNode(ORDER[i + 1], true);
+  });
+
+  entryLink.addEventListener('click', function(e){
+    var targetId = entryLink.getAttribute('data-target');
+    if(!targetId) return;
+    var el = document.getElementById(targetId);
+    if(!el) return;
+    e.preventDefault();
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+    window.setTimeout(function(){ el.classList.remove('flash'); }, 1600);
+  });
+
+  /* Scrollspy for topbar tabs */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var sections = tabs.map(function(t){ return document.querySelector(t.getAttribute('href')); }).filter(Boolean);
+  if('IntersectionObserver' in window && sections.length){
+    var setActive = function(id){
+      tabs.forEach(function(t){
+        t.classList.toggle('active', t.getAttribute('href') === '#' + id);
+      });
+    };
+    var visible = {};
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        visible[en.target.id] = en.isIntersecting ? en.intersectionRatio : 0;
+      });
+      var bestId = null, bestRatio = 0;
+      sections.forEach(function(sec){
+        var r = visible[sec.id] || 0;
+        if(r > bestRatio){ bestRatio = r; bestId = sec.id; }
+      });
+      if(bestId && tabInView) setActive(bestId);
+    }, {rootMargin:'-18% 0px -58% 0px', threshold:[0,0.15,0.35,0.6]});
+    var tabInView = true;
+    sections.forEach(function(sec){ obs.observe(sec); });
+    tabs.forEach(function(t){
+      t.addEventListener('click', function(){
+        tabInView = false;
+        setActive(t.getAttribute('href').slice(1));
+        window.setTimeout(function(){ tabInView = true; }, 700);
+      });
+    });
+  }
+
+  renderInspector('purchase-in');
+})();
+</script>
+</body>
+</html>

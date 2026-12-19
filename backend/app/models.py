@@ -38,6 +38,8 @@ class Company(Base):
     standard: Mapped[str] = mapped_column(String(40), default="小企业会计准则")
     start_period: Mapped[str] = mapped_column(String(7), default="")  # 启用期间 YYYY-MM
     fiscal_start_month: Mapped[int] = mapped_column(Integer, default=1)
+    # 纳税人身份：general（一般纳税人）/ small_scale（小规模纳税人）
+    taxpayer_type: Mapped[str] = mapped_column(String(20), default="general")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
@@ -93,7 +95,10 @@ class Voucher(Base):
     maker: Mapped[str] = mapped_column(String(40), default="")
     auditor: Mapped[str] = mapped_column(String(40), default="")
     poster: Mapped[str] = mapped_column(String(40), default="")
-    source: Mapped[str] = mapped_column(String(20), default="manual")  # manual/carryover/opening
+    source: Mapped[str] = mapped_column(String(20), default="manual")  # manual/carryover/opening/stock/trade/mfg
+    # 来源业务单据（如 stock_entry），用于「一张单据 ↔ 一套凭证」回溯与防重复
+    source_doc_type: Mapped[str] = mapped_column(String(30), default="")
+    source_doc_id: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
 
@@ -387,3 +392,9 @@ class AgingBand(Base):
     days_from: Mapped[int] = mapped_column(Integer)  # 含
     days_to: Mapped[int] = mapped_column(Integer)  # 含，0 表示以上不限
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+# 确保导入 models 时库存、购销域新表也注册到 Base.metadata（create_all 会一并建表）。
+from . import models_inventory  # noqa: E402,F401
+from . import models_trade  # noqa: E402,F401
+from . import models_ai  # noqa: E402,F401

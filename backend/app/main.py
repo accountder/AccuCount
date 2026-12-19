@@ -6,9 +6,17 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import feishu_service
 from .api import router
+from .ai_service import AiError
 from .db import Base, SessionLocal, engine
 from .migrate import ensure_defaults, ensure_schema
+from .routers.ai import router as ai_router
+from .routers.feishu import router as feishu_router
+from .routers.inventory import router as inventory_router
+from .routers.manufacturing import router as manufacturing_router
+from .routers.tax import router as tax_router
+from .routers.trade import router as trade_router
 from .seed import seed
 
 DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
@@ -24,11 +32,26 @@ async def lifespan(app: FastAPI):
         ensure_defaults(db)
     finally:
         db.close()
-    yield
+    feishu_service.manager.start()
+    try:
+        yield
+    finally:
+        feishu_service.manager.stop()
 
 
-app = FastAPI(title="AccuCount 账务系统", version="0.2.2", lifespan=lifespan)
+app = FastAPI(title="AccuCount 账务系统", version="0.6.0", lifespan=lifespan)
 app.include_router(router)
+app.include_router(inventory_router)
+app.include_router(trade_router)
+app.include_router(manufacturing_router)
+app.include_router(tax_router)
+app.include_router(ai_router)
+app.include_router(feishu_router)
+
+
+@app.exception_handler(AiError)
+async def ai_error_handler(_request, exc: AiError):
+    return JSONResponse({"detail": str(exc)}, status_code=getattr(exc, "status_code", 400))
 
 
 @app.get("/api/health")
@@ -45,7 +68,9 @@ if DIST.exists():
     def spa(full_path: str):
         if full_path.startswith("api/"):
             return JSONResponse({"detail": "Not Found"}, status_code=404)
-        target = DIST / full_path
-        if full_path and target.is_file():
+        # 仅允许返回 dist 目录内的真实文件，防止 ../ 路径穿越读取数据文件
+        dist_root = DIST.resolve()
+        target = (DIST / full_path).resolve()
+        if full_path and target.is_relative_to(dist_root) and target.is_file():
             return FileResponse(target)
         return FileResponse(DIST / "index.html")

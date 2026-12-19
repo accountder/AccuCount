@@ -18,10 +18,15 @@ import {
   AuditOutlined,
   BarChartOutlined,
   ClockCircleOutlined,
+  CloudUploadOutlined,
+  ControlOutlined,
   DashboardOutlined,
   DatabaseOutlined,
+  FileDoneOutlined,
+  FileSearchOutlined,
   FileTextOutlined,
   FormOutlined,
+  InboxOutlined,
   InfoCircleOutlined,
   KeyOutlined,
   LogoutOutlined,
@@ -31,7 +36,10 @@ import {
   PercentageOutlined,
   ProfileOutlined,
   SettingOutlined,
+  ShoppingCartOutlined,
+  ShopOutlined,
   TeamOutlined,
+  ToolOutlined,
   UnorderedListOutlined,
   UserOutlined,
 } from '@ant-design/icons'
@@ -55,6 +63,10 @@ import Assets from './pages/Assets'
 import Vat from './pages/Vat'
 import Users from './pages/Users'
 import AuditLogs from './pages/AuditLogs'
+import Inventory from './pages/Inventory'
+import Trade from './pages/Trade'
+import Manufacturing from './pages/Manufacturing'
+import AiTax from './pages/AiTax'
 
 const { Header, Sider, Content } = Layout
 
@@ -72,10 +84,26 @@ const BASE_MENU = [
     type: 'group',
     label: '业务核算',
     children: [
+      { key: '/purchase', icon: <ShoppingCartOutlined />, label: '采购管理' },
+      { key: '/sales', icon: <ShopOutlined />, label: '销售管理' },
+      { key: '/manufacturing', icon: <ToolOutlined />, label: '生产管理' },
+      { key: '/inventory', icon: <DatabaseOutlined />, label: '库存管理' },
       { key: '/partners', icon: <TeamOutlined />, label: '往来单位' },
       { key: '/aging', icon: <ClockCircleOutlined />, label: '账龄分析' },
       { key: '/assets', icon: <ProfileOutlined />, label: '固定资产' },
       { key: '/vat', icon: <PercentageOutlined />, label: '增值税' },
+    ],
+  },
+  {
+    type: 'group',
+    label: 'AI 财税',
+    children: [
+      { key: '/ai/intake', icon: <InboxOutlined />, label: '票据收件箱' },
+      { key: '/ai/import', icon: <CloudUploadOutlined />, label: '批量导入' },
+      { key: '/ai/invoices', icon: <FileSearchOutlined />, label: '发票台账' },
+      { key: '/ai/drafts', icon: <FileDoneOutlined />, label: '凭证草稿' },
+      { key: '/ai/reconcile', icon: <AuditOutlined />, label: '核对中心' },
+      { key: '/ai/rules', icon: <ControlOutlined />, label: 'AI 规则' },
     ],
   },
   {
@@ -156,7 +184,7 @@ function SideNav({ menuItems, selected, collapsed = false, onNavigate, onClose }
       {!collapsed ? (
         <div className="side-footer">
           <span>小企业会计准则</span>
-          <span>v0.2.2</span>
+          <span>v0.6.0</span>
         </div>
       ) : null}
     </div>
@@ -313,11 +341,22 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
                 <Route path="/vouchers/new" element={user?.role === 'viewer' ? <Navigate to="/vouchers" replace /> : <VoucherEdit />} />
                 <Route path="/vouchers/:id" element={<VoucherEdit />} />
                 <Route path="/accounts" element={<Accounts />} />
+                <Route path="/purchase" element={<Trade kind="purchase" />} />
+                <Route path="/sales" element={<Trade kind="sales" />} />
+                <Route path="/manufacturing" element={<Manufacturing />} />
+                <Route path="/inventory" element={<Inventory />} />
                 <Route path="/opening" element={<OpeningBalances />} />
                 <Route path="/partners" element={<Partners />} />
                 <Route path="/aging" element={<Aging />} />
                 <Route path="/assets" element={<Assets />} />
                 <Route path="/vat" element={<Vat />} />
+                <Route path="/ai" element={<Navigate to="/ai/intake" replace />} />
+                <Route path="/ai/intake" element={<AiTax tab="intake" />} />
+                <Route path="/ai/import" element={<AiTax tab="import" />} />
+                <Route path="/ai/invoices" element={<AiTax tab="invoices" />} />
+                <Route path="/ai/drafts" element={<AiTax tab="drafts" />} />
+                <Route path="/ai/reconcile" element={<AiTax tab="reconcile" />} />
+                <Route path="/ai/rules" element={<AiTax tab="rules" />} />
                 <Route path="/calculators" element={<Navigate to="/periods" replace />} />
                 <Route path="/reports/tb" element={<TrialBalance />} />
                 <Route path="/reports/bs" element={<BalanceSheet />} />

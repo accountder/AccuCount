@@ -1,0 +1,22 @@
+---
+title: "AccuCount 凭证状态流转"
+---
+%% vibeX lifecycle (accucount.voucher.lifecycle): generated from the spec; edit the spec, not this file
+stateDiagram-v2
+  direction LR
+  state "未审核 draft" as n_draft
+  state "已审核 audited" as n_audited
+  state "已记账 posted" as n_posted
+  state "已作废 void" as n_void
+  [*] --> n_draft
+  n_draft --> n_audited : 会计 / 管理员 · 审核 [凭证为未审核状态且所在期间未结账] / 写入审核人，凭证进入账簿与报表
+  n_draft --> n_audited : 会计 / 管理员 · 批量审核 [所在期间未结账] / 逐张置为已审核并写入审核人
+  n_audited --> n_draft : 会计 / 管理员 · 反审核 [所在期间未结账] / 清空审核人，退回可编辑草稿
+  n_audited --> n_posted : 会计 / 管理员 · 记账（旧版兼容） [所在期间未结账] / 写入记账人
+  n_posted --> n_audited : 会计 / 管理员 · 反记账 [所在期间未结账] / 清空记账人
+  n_draft --> n_void : 会计 / 管理员 · 作废 [凭证未入账且所在期间未结账] / 状态置为作废，凭证号保留
+  n_void --> [*]
+  classDef failure fill:#fde8e8,stroke:#c0392b,color:#7b1d1d
+  classDef waiting fill:#fff7e0,stroke:#b7791f,stroke-dasharray:4 3
+  classDef terminal fill:#e6f4ea,stroke:#2f855a
+  class n_void terminal

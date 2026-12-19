@@ -44,7 +44,7 @@ jobs:
       - name: Test accounting engine
         working-directory: backend
         run: |
-          for test in test_engine.py test_phase2.py test_audit_close.py test_quick_account.py test_calculators.py test_period_closing.py test_income_tax.py test_report_netting.py test_year_end.py test_asset_reconciliation.py test_opening_balance.py; do
+          for test in test_engine.py test_phase2.py test_audit_close.py test_quick_account.py test_calculators.py test_period_closing.py test_income_tax.py test_report_netting.py test_year_end.py test_asset_reconciliation.py test_opening_balance.py test_inventory.py test_valuation_methods.py test_trade.py test_manufacturing.py test_tax_integration.py test_ai_framework.py test_feishu_channel.py; do
             export ACCUCOUNT_DATA="$(mktemp -d)"
             python "$test"
           done

@@ -18,8 +18,9 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from . import tax_policy
 from .models import BOOKED_STATUSES, Account, Voucher, VoucherLine
-from .util import period_add
+from .util import period_add, period_to_date
 
 # 增值税一般纳税人主表行次（合并版）
 LINES = [
@@ -52,10 +53,12 @@ def _acc_ids(db: Session, prefix: str) -> set[int]:
     return {a.id for a in db.scalars(select(Account)).all() if a.code == prefix or a.code.startswith(prefix + ".")}
 
 
-def _sum_by_rate(db: Session, account_prefix: str, start: str, end: str, side: str):
+def _sum_by_rate(db: Session, account_prefix: str, start: str, end: str, side: str,
+                 exclude_sources: tuple[str, ...] | None = None):
     """按税率分档汇总指定科目前缀下某方向的发生额。
 
     side='credit' 取贷方（销项、转出），side='debit' 取借方（进项、已交）。
+    exclude_sources 排除指定来源的凭证（如小规模下排除「结转免征增值税」「结转未交增值税」凭证）。
     """
     ids = _acc_ids(db, account_prefix)
     if not ids:
@@ -72,11 +75,14 @@ def _sum_by_rate(db: Session, account_prefix: str, start: str, end: str, side: s
         )
         .group_by(VoucherLine.tax_rate)
     )
+    if exclude_sources:
+        stmt = stmt.where(Voucher.source.notin_(exclude_sources))
     return {int(r or 0): int(v or 0) for r, v in db.execute(stmt).all()}
 
 
-def _sum_side(db: Session, account_prefix: str, start: str, end: str, side: str) -> int:
-    return sum(_sum_by_rate(db, account_prefix, start, end, side).values())
+def _sum_side(db: Session, account_prefix: str, start: str, end: str, side: str,
+              exclude_sources: tuple[str, ...] | None = None) -> int:
+    return sum(_sum_by_rate(db, account_prefix, start, end, side, exclude_sources).values())
 
 
 def _cum_net(db: Session, period: str) -> int:
@@ -108,16 +114,17 @@ def _cum_net(db: Session, period: str) -> int:
 
 
 def book(db: Session, period: str, adjust_output: int = 0, adjust_input: int = 0):
-    """一期的增值税台账。adjust_* 为手工调整项（未开票收入等）。"""
+    """一期的增值税台账。adjust_* 为手工调整项（未开票收入等）。
+
+    P5：按纳税人身份生效期间判断本期身份：
+    - 一般纳税人：沿用 2221.01 应交增值税口径（销项/进项/留抵/转出）。
+    - 小规模纳税人：简易计税 2221.18，不抵扣进项；按 tax_config 的月起征点判断免征，
+      免征额从应纳税额中扣除（结转免征凭证借 2221.18 / 贷 5301 营业外收入，
+      其凭证来源 vat_exempt 在汇总 2221.18 时排除，避免重复扣减）。
+    """
     start = end = period
     prev = period_add(period, -1)
-
-    out_by_rate = _sum_by_rate(db, "2221.01.02", start, end, "credit")
-    out_rev_by_rate = _sum_by_rate(db, "2221.01.02", start, end, "debit")  # 红冲
-    in_by_rate = _sum_by_rate(db, "2221.01.01", start, end, "debit")
-    in_rev_by_rate = _sum_by_rate(db, "2221.01.01", start, end, "credit")
-    transfer_out = _sum_side(db, "2221.01.03", start, end, "credit") - _sum_side(db, "2221.01.03", start, end, "debit")
-    paid = _sum_side(db, "2221.01.04", start, end, "debit")  # 已交税金
+    taxpayer = tax_policy.effective_taxpayer_type(db, period_to_date(period, end=True))
 
     def merge(a: dict, b: dict, sign: int = -1):
         out = defaultdict(int)
@@ -127,49 +134,98 @@ def book(db: Session, period: str, adjust_output: int = 0, adjust_input: int = 0
             out[k] += sign * v
         return dict(out)
 
-    out_net = merge(out_by_rate, out_rev_by_rate)
-    in_net = merge(in_by_rate, in_rev_by_rate)
+    paid = _sum_side(db, "2221.01.04", start, end, "debit")  # 已交税金
 
-    output_tax = sum(out_net.values()) + adjust_output
-    input_tax = sum(in_net.values()) + adjust_input
-    deductible = max(input_tax - transfer_out, 0)
+    if taxpayer == "small_scale":
+        exclude = ("vat_exempt", "vat_transfer")
+        out_by_rate = _sum_by_rate(db, "2221.18", start, end, "credit", exclude)
+        out_rev_by_rate = _sum_by_rate(db, "2221.18", start, end, "debit", exclude)  # 红字/退货红冲
+        out_net = merge(out_by_rate, out_rev_by_rate)
+        output_tax = sum(out_net.values()) + adjust_output
+        input_tax = 0
+        deductible = 0
+        transfer_out = 0
+        opening_credit = 0
+        opening_payable = 0
+        closing_credit = 0
+        actual = 0
+        available = 0
+        sales_by_rate, tax_by_rate = [], []
+        for rate in sorted(out_net.keys(), reverse=True):
+            t = out_net.get(rate, 0)
+            s = round(t * 10000 / rate) if rate else 0
+            sales_by_rate.append(
+                {"rate": rate, "label": RATE_LABEL.get(rate, f"{rate/100:.0f}%"), "sales": s, "tax": t}
+            )
+        total_sales = sum(x["sales"] for x in sales_by_rate)
+        threshold = tax_policy.small_scale_monthly_threshold(db)
+        exempt_amount = output_tax if (output_tax > 0 and total_sales <= threshold) else 0
+        payable = max(output_tax - exempt_amount, 0)
+        period_net = payable
+        diff = 0
+        cum_cur = payable
+        book_payable = payable
+        book_credit = 0
+    else:
+        out_by_rate = _sum_by_rate(db, "2221.01.02", start, end, "credit")
+        out_rev_by_rate = _sum_by_rate(db, "2221.01.02", start, end, "debit")  # 红冲
+        in_by_rate = _sum_by_rate(db, "2221.01.01", start, end, "debit")
+        in_rev_by_rate = _sum_by_rate(db, "2221.01.01", start, end, "credit")
+        transfer_out = _sum_side(db, "2221.01.03", start, end, "credit") - _sum_side(db, "2221.01.03", start, end, "debit")
 
-    # 前期累计决定期初留抵；留抵不做转出凭证，所以取负数部分就是留抵额
-    cum_prev = _cum_net(db, prev)
-    cum_cur = _cum_net(db, period)
-    opening_credit = max(-cum_prev, 0)
-    opening_payable = max(cum_prev, 0)  # 上期末应交未缴（未做转出时才有）
+        out_net = merge(out_by_rate, out_rev_by_rate)
+        in_net = merge(in_by_rate, in_rev_by_rate)
 
-    # 申报表口径：
-    #   行17 应抵扣税额合计 = 进项 + 上期留抵 − 进项转出
-    #   行18 实际抵扣税额   = min(行17, 销项)
-    #   行19 应纳税额       = 销项 − 行18
-    #   行20 期末留抵       = 行17 − 行18
-    available = input_tax + opening_credit - transfer_out
-    actual = min(max(available, 0), max(output_tax, 0))
-    payable = max(output_tax, 0) - actual
-    closing_credit = max(available - max(output_tax, 0), 0)
+        output_tax = sum(out_net.values()) + adjust_output
+        input_tax = sum(in_net.values()) + adjust_input
+        deductible = max(input_tax - transfer_out, 0)
 
-    period_net = output_tax - deductible  # 本期形成的净税额（不含期初留抵）
-    period_move = cum_cur - cum_prev
-    diff = (period_move + paid) - period_net
+        # 前期累计决定期初留抵；留抵不做转出凭证，所以取负数部分就是留抵额
+        cum_prev = _cum_net(db, prev)
+        cum_cur = _cum_net(db, period)
+        opening_credit = max(-cum_prev, 0)
+        opening_payable = max(cum_prev, 0)  # 上期末应交未缴（未做转出时才有）
 
-    # 销售额：按税率倒推（税额 ÷ 税率），未标记税率的税额单独列出
-    sales_by_rate, tax_by_rate = [], []
-    for rate in sorted({**out_net, **in_net}.keys(), reverse=True):
-        t = out_net.get(rate, 0)
-        s = round(t * 10000 / rate) if rate else 0
-        sales_by_rate.append(
-            {"rate": rate, "label": RATE_LABEL.get(rate, f"{rate/100:.0f}%"), "sales": s, "tax": t}
-        )
-        tax_by_rate.append(
-            {"rate": rate, "label": RATE_LABEL.get(rate, f"{rate/100:.0f}%"), "amount": in_net.get(rate, 0)}
-        )
+        # 申报表口径：
+        #   行17 应抵扣税额合计 = 进项 + 上期留抵 − 进项转出
+        #   行18 实际抵扣税额   = min(行17, 销项)
+        #   行19 应纳税额       = 销项 − 行18
+        #   行20 期末留抵       = 行17 − 行18
+        available = input_tax + opening_credit - transfer_out
+        actual = min(max(available, 0), max(output_tax, 0))
+        payable = max(output_tax, 0) - actual
+        closing_credit = max(available - max(output_tax, 0), 0)
 
-    total_sales = sum(x["sales"] for x in sales_by_rate)
+        period_net = output_tax - deductible  # 本期形成的净税额（不含期初留抵）
+        period_move = cum_cur - cum_prev
+        diff = (period_move + paid) - period_net
+
+        # 销售额：按税率倒推（税额 ÷ 税率），未标记税率的税额单独列出
+        sales_by_rate, tax_by_rate = [], []
+        for rate in sorted({**out_net, **in_net}.keys(), reverse=True):
+            t = out_net.get(rate, 0)
+            s = round(t * 10000 / rate) if rate else 0
+            sales_by_rate.append(
+                {"rate": rate, "label": RATE_LABEL.get(rate, f"{rate/100:.0f}%"), "sales": s, "tax": t}
+            )
+            tax_by_rate.append(
+                {"rate": rate, "label": RATE_LABEL.get(rate, f"{rate/100:.0f}%"), "amount": in_net.get(rate, 0)}
+            )
+
+        total_sales = sum(x["sales"] for x in sales_by_rate)
+        threshold = 0
+        exempt_amount = 0
+        book_payable = max(cum_cur, 0)
+        book_credit = max(-cum_cur, 0)
+
+    is_exempt = taxpayer == "small_scale" and exempt_amount > 0
 
     return {
         "period": period,
+        "taxpayer_type": taxpayer,
+        "threshold": threshold,
+        "exempt_amount": exempt_amount,
+        "is_exempt": is_exempt,
         "output_tax": output_tax,
         "output_by_rate": sales_by_rate,
         "input_tax": input_tax,
@@ -183,8 +239,8 @@ def book(db: Session, period: str, adjust_output: int = 0, adjust_input: int = 0
         "paid": paid,
         "unpaid": max(payable - paid, 0),
         "total_sales": total_sales,
-        "book_payable": max(cum_cur, 0),
-        "book_credit": max(-cum_cur, 0),
+        "book_payable": book_payable,
+        "book_credit": book_credit,
         "diff": diff,
         "lines": {
             "1": total_sales,
@@ -213,13 +269,15 @@ def table(db: Session, year: int):
     for m in range(1, 13):
         p = f"{year:04d}-{m:02d}"
         b = book(db, p)
-        if not any(b[k] for k in ("total_sales", "output_tax", "input_tax", "transfer_out", "paid")):
+        if not any(b[k] for k in ("total_sales", "output_tax", "input_tax", "transfer_out", "paid", "exempt_amount")):
             continue
         rows.append(
             {
                 "period": p,
+                "taxpayer_type": b["taxpayer_type"],
                 "sales": b["total_sales"],
                 "output": b["output_tax"],
+                "exempt": b["exempt_amount"],
                 "input": b["input_tax"],
                 "transfer_out": b["transfer_out"],
                 "payable": b["payable"],
@@ -234,6 +292,7 @@ def table(db: Session, year: int):
         "total": {
             "sales": sum(r["sales"] for r in rows),
             "output": sum(r["output"] for r in rows),
+            "exempt": sum(r["exempt"] for r in rows),
             "input": sum(r["input"] for r in rows),
             "payable": sum(r["payable"] for r in rows),
             "paid": sum(r["paid"] for r in rows),
@@ -242,10 +301,23 @@ def table(db: Session, year: int):
 
 
 def declaration(db: Session, period: str):
-    """申报底稿：主表行次 + 附列资料一/二 + 附加税费。"""
+    """申报底稿：主表行次 + 附列资料一/二 + 附加税费。小规模附简易计税口径摘要。"""
     b = book(db, period)
+    small_scale = None
+    if b["taxpayer_type"] == "small_scale":
+        small_scale = {
+            "sales": b["total_sales"],
+            "output_tax": b["output_tax"],
+            "threshold": b["threshold"],
+            "exempt_amount": b["exempt_amount"],
+            "payable": b["payable"],
+            "paid": b["paid"],
+            "unpaid": b["unpaid"],
+            "is_exempt": b["is_exempt"],
+        }
     return {
         "period": period,
+        "taxpayer_type": b["taxpayer_type"],
         "main": [{"no": no, "label": label, "value": b["lines"].get(no, 0)} for no, label in LINES],
         "sheet1": b["output_by_rate"],
         "sheet2": {
@@ -253,6 +325,7 @@ def declaration(db: Session, period: str):
             "transfer_out": b["transfer_out"],
             "total": b["input_tax"],
         },
+        "small_scale": small_scale,
         "surtax": b["surtax"],
         "summary": {k: b[k] for k in ("output_tax", "input_tax", "deductible", "payable", "closing_credit", "paid", "unpaid")},
     }
@@ -262,8 +335,9 @@ def check(db: Session, period: str):
     """申报前自检：账面与台账是否一致、有没有漏填税率的涉税行。"""
     b = book(db, period)
     issues = []
+    is_small = b["taxpayer_type"] == "small_scale"
 
-    if abs(b["diff"]) > 0:
+    if not is_small and abs(b["diff"]) > 0:
         issues.append(
             {
                 "level": "warn",
@@ -277,15 +351,41 @@ def check(db: Session, period: str):
         issues.append(
             {
                 "level": "error",
-                "msg": "有销项税额未标记税率，附列资料一无法分档。请到凭证里补填税率。",
+                "msg": (
+                    "有简易计税税额未标记征收率，附列资料无法分档。请到凭证里补填税率。"
+                    if is_small else
+                    "有销项税额未标记税率，附列资料一无法分档。请到凭证里补填税率。"
+                ),
             }
         )
-    if b["transfer_out"] > 0:
-        issues.append({"level": "info", "msg": f"本期进项税额转出 {b['transfer_out']/100:,.2f} 元。"})
-    if b["closing_credit"] > 0:
-        issues.append({"level": "info", "msg": f"本期期末留抵 {b['closing_credit']/100:,.2f} 元，无需缴纳增值税。"})
+    if is_small:
+        if b["exempt_amount"] > 0:
+            issues.append({
+                "level": "info",
+                "msg": (
+                    f"本期为小规模纳税人，简易计税销售额 {b['total_sales']/100:,.2f} 元未超过月起征点 "
+                    f"{b['threshold']/100:,.2f} 元，免征增值税 {b['exempt_amount']/100:,.2f} 元。"
+                    "期末结账前请生成「结转免征增值税」凭证。"
+                ),
+            })
+        elif b["payable"] > 0:
+            issues.append({
+                "level": "info",
+                "msg": (
+                    f"本期为小规模纳税人，简易计税销售额 {b['total_sales']/100:,.2f} 元超过月起征点 "
+                    f"{b['threshold']/100:,.2f} 元，应纳增值税 {b['payable']/100:,.2f} 元。"
+                ),
+            })
+        if b["paid"] > 0:
+            issues.append({"level": "info", "msg": f"本期已缴增值税 {b['paid']/100:,.2f} 元。"})
+    else:
+        if b["transfer_out"] > 0:
+            issues.append({"level": "info", "msg": f"本期进项税额转出 {b['transfer_out']/100:,.2f} 元。"})
+        if b["closing_credit"] > 0:
+            issues.append({"level": "info", "msg": f"本期期末留抵 {b['closing_credit']/100:,.2f} 元，无需缴纳增值税。"})
 
-    return {"period": period, "issues": issues, "balanced": abs(b["diff"]) == 0}
+    return {"period": period, "taxpayer_type": b["taxpayer_type"], "issues": issues,
+            "balanced": True if is_small else abs(b["diff"]) == 0}
 
 
 SURTAX_ITEMS = (

@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react'
 import {
-  Button, Card, Drawer, Form, Input, InputNumber, Popconfirm, Select, Space,
+  Alert, Button, Card, Drawer, Form, Input, InputNumber, Popconfirm, Select, Space,
   Switch, Table, Tabs, Tag, App as AntApp,
 } from 'antd'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
@@ -26,6 +26,8 @@ export default function Partners() {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form] = Form.useForm()
+  const watchedPtype = Form.useWatch('ptype', form)
+  const typeLabel = watchedPtype === 'supplier' ? '供应商' : '客户'
   const { message } = AntApp.useApp()
 
   const load = async () => {
@@ -57,13 +59,19 @@ export default function Partners() {
   }
 
   const submit = async () => {
-    const v = await form.validateFields()
+    let v
     try {
-      if (editing) await api.updatePartner(editing.id, v)
-      else await api.createPartner(v)
-      message.success('已保存')
+      v = await form.validateFields()
+    } catch {
+      return
+    }
+    try {
+      const saved = editing ? await api.updatePartner(editing.id, v) : await api.createPartner(v)
+      const savedType = saved?.ptype === 'supplier' ? 'supplier' : 'customer'
+      message.success(`已保存为${savedType === 'supplier' ? '供应商' : '客户'}`)
       setOpen(false)
-      load()
+      if (savedType !== tab) setTab(savedType)
+      else load()
     } catch (e) {
       message.error(errMsg(e))
     }
@@ -154,8 +162,8 @@ export default function Partners() {
           activeKey={tab}
           onChange={setTab}
           items={[
-            { key: 'customer', label: '客户' },
-            { key: 'supplier', label: '供应商' },
+            { key: 'customer', label: '客户（销售业务）' },
+            { key: 'supplier', label: '供应商（采购业务）' },
           ]}
         />
         <Table
@@ -170,15 +178,23 @@ export default function Partners() {
       </Card>
 
       <Drawer
-        title={editing ? `编辑 · ${editing.name}` : '新增往来单位'}
+        title={editing ? `编辑 · ${editing.name}` : `新增${typeLabel}`}
         open={open}
         onClose={() => setOpen(false)}
         width={520}
         extra={<Button type="primary" size="small" onClick={submit}>保存</Button>}
       >
+        <Alert
+          type={watchedPtype === 'supplier' ? 'warning' : 'info'}
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={watchedPtype === 'supplier'
+            ? '保存后为「供应商」档案：仅出现在采购订单、采购入库、采购发票、付款单的供应商下拉中。'
+            : '保存后为「客户」档案：仅出现在销售订单、销售发货、销售发票、收款单的客户下拉中。'}
+        />
         <Form form={form} layout="vertical" size="small">
-          <Form.Item name="ptype" label="类型" rules={[{ required: true }]}>
-            <Select options={[{ value: 'customer', label: '客户' }, { value: 'supplier', label: '供应商' }]} />
+          <Form.Item name="ptype" label="往来类型" rules={[{ required: true }]}>
+            <Select options={[{ value: 'customer', label: '客户（销售业务）' }, { value: 'supplier', label: '供应商（采购业务）' }]} />
           </Form.Item>
           <Space.Compact style={{ width: '100%' }}>
             <Form.Item name="code" label="编码" style={{ width: '45%' }}>

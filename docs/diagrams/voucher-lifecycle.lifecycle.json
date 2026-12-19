@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "id": "accucount.voucher.lifecycle",
+    "title": "AccuCount 凭证状态流转",
+    "subtitle": "一张凭证从草稿到入账、作废的全部状态与允许的转换",
+    "subject": "Voucher.status",
+    "repository": { "url": "https://github.com/accountder/AccuCount", "revision": "main" }
+  },
+  "layout": { "direction": "lr" },
+  "states": [
+    {
+      "id": "draft",
+      "label": "未审核 draft",
+      "kind": "initial",
+      "actor": "会计 / 管理员",
+      "description": "已保存但尚未入账；可编辑、删除、送审或作废。",
+      "sources": [
+        { "path": "backend/app/models.py", "line": 91 },
+        { "path": "backend/app/api.py", "line": 757 }
+      ]
+    },
+    {
+      "id": "audited",
+      "label": "已审核 audited",
+      "kind": "normal",
+      "actor": "会计 / 管理员",
+      "description": "审核即入账，进入账簿、科目余额表和财务报表。",
+      "sources": [
+        { "path": "backend/app/models.py", "line": 28 },
+        { "path": "backend/app/api.py", "line": 1001 }
+      ]
+    },
+    {
+      "id": "posted",
+      "label": "已记账 posted",
+      "kind": "normal",
+      "actor": "会计 / 管理员",
+      "description": "旧版兼容状态，与 audited 同等计入账簿。",
+      "sources": [
+        { "path": "backend/app/models.py", "line": 28 },
+        { "path": "backend/app/api.py", "line": 1031 }
+      ]
+    },
+    {
+      "id": "void",
+      "label": "已作废 void",
+      "kind": "terminal",
+      "description": "保留凭证号与痕迹，不参与账簿和报表，仅可删除。",
+      "sources": [
+        { "path": "backend/app/api.py", "line": 1061 }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "audit",
+      "from": "draft",
+      "to": "audited",
+      "event": "审核",
+      "actor": "会计 / 管理员",
+      "guard": "凭证为未审核状态且所在期间未结账",
+      "action": "写入审核人，凭证进入账簿与报表",
+      "kind": "normal",
+      "sources": [{ "path": "backend/app/api.py", "line": 993 }]
+    },
+    {
+      "id": "batch-audit",
+      "from": "draft",
+      "to": "audited",
+      "event": "批量审核",
+      "actor": "会计 / 管理员",
+      "guard": "所在期间未结账",
+      "action": "逐张置为已审核并写入审核人",
+      "kind": "normal",
+      "sources": [{ "path": "backend/app/api.py", "line": 824 }]
+    },
+    {
+      "id": "unaudit",
+      "from": "audited",
+      "to": "draft",
+      "event": "反审核",
+      "actor": "会计 / 管理员",
+      "guard": "所在期间未结账",
+      "action": "清空审核人，退回可编辑草稿",
+      "kind": "normal",
+      "sources": [{ "path": "backend/app/api.py", "line": 1008 }]
+    },
+    {
+      "id": "post",
+      "from": "audited",
+      "to": "posted",
+      "event": "记账（旧版兼容）",
+      "actor": "会计 / 管理员",
+      "guard": "所在期间未结账",
+      "action": "写入记账人",
+      "kind": "normal",
+      "sources": [{ "path": "backend/app/api.py", "line": 1023 }]
+    },
+    {
+      "id": "unpost",
+      "from": "posted",
+      "to": "audited",
+      "event": "反记账",
+      "actor": "会计 / 管理员",
+      "guard": "所在期间未结账",
+      "action": "清空记账人",
+      "kind": "normal",
+      "sources": [{ "path": "backend/app/api.py", "line": 1038 }]
+    },
+    {
+      "id": "void",
+      "from": "draft",
+      "to": "void",
+      "event": "作废",
+      "actor": "会计 / 管理员",
+      "guard": "凭证未入账且所在期间未结账",
+      "action": "状态置为作废，凭证号保留",
+      "kind": "failure",
+      "sources": [{ "path": "backend/app/api.py", "line": 1053 }]
+    }
+  ],
+  "cards": [
+    {
+      "title": "入账口径",
+      "tone": "info",
+      "items": [
+        "BOOKED_STATUSES = (audited, posted)：审核通过即进入账簿，posted 仅为兼容旧版数据保留",
+        "已结账期间不能审核、反审核、记账、作废或修改凭证（check_period_open）"
+      ]
+    },
+    {
+      "title": "删除与系统凭证",
+      "tone": "warning",
+      "items": [
+        "只有 draft 或 void 状态的凭证可以物理删除；audited / posted 须先反审核",
+        "结转损益、年度结转、折旧、增值税、附加税、所得税等系统凭证直接以 audited 生成，不经过草稿状态"
+      ]
+    }
+  ]
+}

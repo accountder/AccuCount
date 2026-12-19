@@ -261,6 +261,15 @@ def auto_settle(db: Session, period: str, ptype: str | None = None, partner_name
     ]
     for s in olds:
         db.delete(s)
+    db.flush()
+
+    # P5：非自动核销记录（手工核销 + 购销收付款/红字发票自动挂接的核销）已占用的额度需扣除，
+    # 避免 FIFO 自动核销重复冲抵同一笔挂账或收付款行。
+    open_done: dict[int, int] = defaultdict(int)
+    pay_done: dict[int, int] = defaultdict(int)
+    for s in db.scalars(select(Settle)).all():
+        open_done[s.open_line_id] += s.amount
+        pay_done[s.pay_line_id] += s.amount
 
     buckets: dict[tuple[str, str], list] = defaultdict(list)
     for r in rows:
@@ -276,9 +285,9 @@ def auto_settle(db: Session, period: str, ptype: str | None = None, partner_name
         for r in items:
             o, p = _split_open_pay(r)
             if o:
-                opens.append([r, o, 0])
+                opens.append([r, o, open_done.get(r["line_id"], 0)])
             if p:
-                pays.append([r, p, 0])
+                pays.append([r, p, pay_done.get(r["line_id"], 0)])
         for pay in pays:
             left = pay[1] - pay[2]
             if left <= 0:

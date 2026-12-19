@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 财税模块功能导航图 · AccuCount</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;600;700;900&family=Noto+Serif+SC:wght@600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ink:#0f2138; --ink-2:#2c4059; --muted:#61738a; --faint:#8494a8;
+  --line:#dbe3ee; --line-2:#e8edf5; --bg:#eef2f8; --card:#ffffff; --paper:#f7f9fc;
+  --blue:#2456d6; --blue-soft:#eef3ff; --blue-line:#d3dffb;
+  --amber:#b4620c; --amber-soft:#fff8ee; --amber-line:#f0dfc6;
+  --teal:#0c7c72; --teal-soft:#f2faf8; --teal-line:#cfe9e4;
+  --steel:#2e5a88; --steel-soft:#f1f6fc; --steel-line:#d5e2f0;
+  --green:#1f7a58; --green-soft:#eaf8f1; --green-line:#cde9db;
+  --purple:#6539cc; --purple-soft:#f4f0fd; --purple-line:#e0d6f8;
+  --gold:#8a5a12; --gold-soft:#fff9ec; --gold-line:#efdcb9;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --mono:"JetBrains Mono","Cascadia Mono","Consolas","SFMono-Regular",monospace;
+  --shadow:0 18px 46px -26px rgba(15,33,56,.30), 0 2px 6px rgba(15,33,56,.04);
+  --radius:20px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.65;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(15,33,56,.07) 1px, transparent 1px), linear-gradient(180deg,#f5f8fc 0%, #edf1f8 100%);
+  background-size:22px 22px, 100% 100%;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:#ffe3ad;color:#1a2c44}
+button{font:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:60;
+  background:rgba(248,250,253,.90); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(15,33,56,.09);
+}
+.topbar-inner{max-width:1500px;margin:0 auto;padding:11px 28px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;flex-shrink:0;text-decoration:none;color:inherit}
+.mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(150deg,#17345c,#0b1c35);display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 8px;box-shadow:0 4px 12px rgba(14,36,64,.28)}
+.mark i{display:block;height:3px;border-radius:2px;background:#f2c36b}
+.mark i:nth-child(1){width:100%}
+.mark i:nth-child(2){width:70%}
+.mark i:nth-child(3){width:45%;background:#8fb4e8}
+.brand-txt{display:flex;flex-direction:column;line-height:1.25}
+.brand-txt strong{font:700 15px var(--sans);letter-spacing:.01em}
+.brand-txt span{font:500 10.4px var(--mono);color:var(--muted);letter-spacing:.02em}
+.tabs{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  text-decoration:none;white-space:nowrap;font:500 12.8px var(--sans);color:#3b4f68;
+  padding:7px 13px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;transition:all .18s ease;
+}
+.tab b{font:600 10px var(--mono);color:var(--faint);letter-spacing:.02em}
+.tab:hover{background:rgba(15,33,56,.06);color:var(--ink)}
+.tab.active{background:var(--ink);color:#fff;box-shadow:0 4px 12px rgba(15,33,56,.22)}
+.tab.active b{color:#f2c36b}
+
+/* ---------- Layout ---------- */
+main{max-width:1500px;margin:0 auto;padding:24px 28px 60px}
+section{scroll-margin-top:78px;margin-bottom:50px}
+.kicker{display:inline-flex;align-items:center;gap:9px;font:700 11px var(--mono);letter-spacing:.12em;color:var(--muted);margin-bottom:11px}
+.kicker .num{background:var(--ink);color:#f2c36b;padding:2px 8px;border-radius:6px;letter-spacing:.04em}
+.kicker .line{width:30px;height:1px;background:#b9c5d5}
+h1{font:700 clamp(29px,3.2vw,44px)/1.28 var(--serif);margin:0 0 13px;color:var(--ink);letter-spacing:.005em}
+h1 em{font-style:normal;color:var(--blue);position:relative;white-space:nowrap}
+h1 em::after{content:'';position:absolute;left:0;right:0;bottom:3px;height:8px;background:rgba(36,86,214,.13);border-radius:3px;z-index:-1}
+.lead{margin:0;color:#465a73;font-size:14.2px;line-height:1.9;max-width:790px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}
+.sec-head h2{font:700 clamp(23px,2.2vw,31px)/1.3 var(--serif);margin:0 0 8px;letter-spacing:.005em}
+.sec-head .sec-lead{margin:0;color:#51657e;font-size:13.4px;line-height:1.8;max-width:860px}
+.sec-meta{flex-shrink:0;font:500 11px var(--mono);color:var(--muted);background:rgba(255,255,255,.68);border:1px solid var(--line);padding:5px 10px;border-radius:8px;white-space:nowrap}
+
+/* ---------- Hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(390px,.86fr);gap:32px;align-items:stretch;margin:8px 0 18px}
+.hero-copy{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.hero-chips{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 18px}
+.chip{font:500 11.4px var(--sans);color:#33485f;background:rgba(255,255,255,.74);border:1px solid var(--line);padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.chip::before{content:'';width:5px;height:5px;border-radius:50%;background:#e09a2b}
+.chip.blue::before{background:var(--blue)}
+.chip.teal::before{background:var(--teal)}
+.chip.purple::before{background:var(--purple)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font:600 12.8px var(--sans);padding:9px 15px;border-radius:11px;transition:all .18s ease;border:1px solid transparent}
+.btn-primary{background:var(--ink);color:#fff;box-shadow:0 8px 18px -10px rgba(15,33,56,.55)}
+.btn-primary:hover{transform:translateY(-1px);background:#17345c}
+.btn-ghost{background:rgba(255,255,255,.74);border-color:var(--line);color:var(--ink-2)}
+.btn-ghost:hover{background:#fff;border-color:#c8d4e4}
+.btn span{font-family:var(--mono);font-size:11px;opacity:.72}
+
+/* Sidebar preview */
+.side-preview{
+  background:var(--card);border:1px solid #dfe6f0;border-radius:var(--radius);padding:16px 16px 13px;
+  box-shadow:var(--shadow);position:relative;overflow:hidden;display:flex;flex-direction:column;min-width:0;
+}
+.side-preview::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--blue),var(--teal) 56%,#e09a2b)}
+.sp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.sp-title{font:700 14px var(--sans);color:var(--ink)}
+.sp-sub{font:500 10.4px var(--mono);color:var(--muted);margin-top:2px}
+.sp-env{font:600 9.8px var(--mono);color:#47607c;background:#eef4fb;border:1px solid #d8e5f2;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.sp-group-label{font:700 10px var(--sans);letter-spacing:.12em;color:#8797aa;padding:3px 8px 5px}
+.sp-menu{display:flex;flex-direction:column;gap:4px}
+.menu-item{
+  appearance:none;border:1px solid transparent;background:transparent;border-radius:10px;
+  display:flex;align-items:center;gap:10px;text-align:left;padding:7px 9px;cursor:pointer;
+  transition:all .16s ease;color:var(--ink-2);width:100%;
+}
+.menu-item:hover{background:#f3f7fb;border-color:#e1eaf3}
+.menu-item.active{background:#eaf2fb;border-color:#cfe0f2;color:var(--ink)}
+.mi-ico{width:27px;height:27px;border-radius:8px;flex:0 0 27px;display:inline-flex;align-items:center;justify-content:center;font:700 10px var(--mono);color:var(--c,var(--blue));background:var(--cbg,var(--blue-soft));border:1px solid var(--cl,var(--blue-line))}
+.mi-txt{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.mi-txt b{font:600 12.7px var(--sans);color:inherit}
+.mi-txt em{font-style:normal;font-size:10.4px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi-tail{margin-left:auto;font:600 9.6px var(--sans);color:#73869d;background:#f4f7fa;border:1px solid #e3eaf2;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.menu-item.active .mi-tail{background:#fff;color:var(--c,var(--blue));border-color:var(--cl,var(--blue-line))}
+.sp-foot{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:10.9px;line-height:1.65;color:var(--muted)}
+.sp-foot b{color:var(--ink-2);font-weight:600}
+.tone-inbox{--c:var(--amber);--cbg:var(--amber-soft);--cl:var(--amber-line)}
+.tone-import{--c:var(--steel);--cbg:var(--steel-soft);--cl:var(--steel-line)}
+.tone-ledger{--c:var(--teal);--cbg:var(--teal-soft);--cl:var(--teal-line)}
+.tone-drafts{--c:var(--blue);--cbg:var(--blue-soft);--cl:var(--blue-line)}
+.tone-post{--c:var(--green);--cbg:var(--green-soft);--cl:var(--green-line)}
+.tone-reconcile{--c:var(--purple);--cbg:var(--purple-soft);--cl:var(--purple-line)}
+.tone-rules{--c:var(--gold);--cbg:var(--gold-soft);--cl:var(--gold-line)}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 4px}
+.stat{background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:flex;align-items:baseline;gap:11px;min-width:0}
+.stat b{font:700 23px/1 var(--serif);color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
+.stat b i{font-style:normal;font-size:11.5px;font-weight:600;font-family:var(--sans);color:var(--muted);margin-left:3px}
+.stat span{font-size:11.7px;color:var(--muted);line-height:1.5}
+
+/* ---------- Flow workspace ---------- */
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 356px;gap:16px;align-items:start}
+.chart-card{background:var(--card);border:1px solid #dfe6f0;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);min-width:0}
+.chart-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px 13px;border-bottom:1px solid var(--line-2)}
+.chart-title{font:700 14.5px var(--sans);color:var(--ink);letter-spacing:.005em}
+.chart-sub{font-size:11.4px;color:var(--muted);margin-top:2px}
+.chart-key{display:flex;align-items:center;gap:12px;font-size:10.8px;color:var(--muted);white-space:nowrap}
+.chart-key span{display:inline-flex;align-items:center;gap:5px}
+.key-dot{width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.key-reuse{width:9px;height:9px;border-radius:3px;border:1.5px dashed #8fa0b4;background:#f5f8fb}
+.flow-scroll{overflow-x:auto;padding:14px 12px 12px;scrollbar-width:thin}
+.flow-inner{min-width:880px}
+
+.channels{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:linear-gradient(90deg,#f7f9fc,#fbfcfe);border:1px dashed #cbd6e5;border-radius:13px;
+  padding:9px 12px;margin-bottom:13px;
+}
+.channels-label{display:flex;flex-direction:column;line-height:1.35;flex:0 0 auto;padding-right:10px;border-right:1px solid #dde6f0}
+.channels-label b{font:700 11.8px var(--sans);color:var(--ink)}
+.channels-label small{font:500 9.8px var(--mono);color:var(--muted);letter-spacing:.02em}
+.chan{display:inline-flex;align-items:center;gap:6px;font:500 11.2px var(--sans);color:#42566f;background:#fff;border:1px solid #dce5ef;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.chan em{font-style:normal;font:600 9.2px var(--sans);color:#8796a8;background:#f3f6fa;border-radius:4px;padding:1px 4px}
+.chan.is-now{color:var(--ink);border-color:#bcd1e7;background:#f7fbff}
+.chan.is-now em{color:var(--blue);background:var(--blue-soft)}
+
+.flow-track{display:flex;align-items:stretch;gap:0}
+.node{
+  appearance:none;font-family:var(--sans);text-align:left;color:var(--ink);cursor:pointer;
+  flex:1 1 0;min-width:0;background:#fff;border:1px solid var(--cl,var(--line));border-radius:14px;
+  padding:12px 10px 9px;display:flex;flex-direction:column;gap:4px;position:relative;
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+  box-shadow:0 2px 5px rgba(15,33,56,.035);overflow:hidden;
+}
+.node::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--c,var(--blue));opacity:.86}
+.node:hover{transform:translateY(-2px);box-shadow:0 12px 24px -17px rgba(15,33,56,.46);border-color:var(--c,var(--blue))}
+.node.active{border-color:var(--c,var(--blue));background:var(--cbg,var(--blue-soft));box-shadow:0 0 0 2px var(--cl,var(--blue-line)),0 12px 22px -16px rgba(15,33,56,.35)}
+.node-top{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:1px}
+.n-step{font:700 10px var(--mono);letter-spacing:.04em;color:var(--c,var(--blue))}
+.n-badge{font:600 9.2px var(--sans);padding:1px 5px;border-radius:5px;white-space:nowrap;letter-spacing:.02em;background:var(--cbg,var(--blue-soft));color:var(--c,var(--blue));border:1px solid var(--cl,var(--blue-line))}
+.n-badge.reuse{background:#eef2f7;color:#5f7289;border:1px solid #dbe4ee}
+.n-title{font:700 13px/1.35 var(--sans);color:var(--ink);letter-spacing:.005em;white-space:nowrap}
+.n-sub{font-size:10.4px;line-height:1.5;color:var(--muted);min-height:31px}
+.n-foot{font-size:10px;line-height:1.45;color:#70839a;margin-top:auto;padding-top:6px;border-top:1px dashed var(--line-2)}
+.conn{flex:0 0 22px;width:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8798ac}
+.conn .cline{width:100%;height:1.5px;background:#b5c3d4;position:relative}
+.conn .cline::after{content:'';position:absolute;right:-1px;top:50%;transform:translateY(-50%);border-left:6px solid #9fb0c5;border-top:4px solid transparent;border-bottom:4px solid transparent}
+
+.support-row{display:flex;gap:8px;align-items:stretch;margin-top:10px}
+.support-label{flex:0 0 82px;border:1px dashed #d2deeb;border-radius:13px;display:flex;align-items:center;justify-content:center;font:700 11px var(--sans);letter-spacing:.08em;color:var(--muted);background:#f8fafc}
+.node-support{flex:1 1 auto;flex-direction:row;align-items:center;gap:12px;padding:10px 14px;background:var(--gold-soft);border-style:dashed}
+.node-support::before{display:none}
+.node-support .support-title{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.node-support .support-title b{font:700 13.4px var(--sans);color:var(--ink)}
+.node-support .support-desc{font-size:10.8px;color:var(--muted);line-height:1.55;min-width:0}
+.node-support .n-badge{margin-left:auto;flex:0 0 auto}
+
+.flow-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line-2)}
+.fs-label{font:700 10px var(--sans);letter-spacing:.08em;color:#7a8ba1;margin-right:2px}
+.fs-pill{font:500 10.3px var(--sans);padding:2px 8px;border-radius:999px;border:1px solid #dce4ee;background:#fff;color:#4d6179;white-space:nowrap}
+.fs-pill.start{border-color:var(--amber-line);background:var(--amber-soft);color:var(--amber)}
+.fs-pill.ok{border-color:var(--green-line);background:var(--green-soft);color:var(--green)}
+.fs-pill.warn{border-color:var(--purple-line);background:var(--purple-soft);color:var(--purple)}
+.fs-arrow{color:#9cabbd;font:600 11px var(--mono)}
+
+/* ---------- Inspector ---------- */
+.inspector{
+  position:sticky;top:76px;align-self:start;max-height:calc(100vh - 94px);overflow:auto;
+  background:linear-gradient(180deg,#fbfcff 0%,#f3f7fd 100%);border:1px solid #dfe6f0;border-radius:var(--radius);
+  padding:19px 19px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;min-width:0;
+  scrollbar-width:thin;scrollbar-color:#c9d5e4 transparent;
+}
+.inspector::-webkit-scrollbar{width:6px}
+.inspector::-webkit-scrollbar-thumb{background:#c9d5e4;border-radius:99px}
+.insp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.insp-eyebrow{display:inline-flex;align-items:center;gap:7px;font:700 10.6px var(--mono);letter-spacing:.05em;color:var(--muted)}
+.insp-dot{width:7px;height:7px;border-radius:50%;background:var(--c,var(--blue));box-shadow:0 0 0 3px var(--cl,var(--blue-line))}
+.insp-kind{font:600 10.4px var(--sans);padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--cbg,var(--blue-soft));color:var(--c,var(--blue));border:1px solid var(--cl,var(--blue-line))}
+.inspector h3{font:700 20px/1.35 var(--sans);color:var(--ink);margin:-2px 0 0;letter-spacing:.005em}
+.insp-desc{font-size:12.8px;line-height:1.8;color:#485c75;margin:0}
+.insp-tags{display:flex;flex-wrap:wrap;gap:5px}
+.insp-tag{font:500 10.6px var(--sans);color:#3a5069;background:#fff;border:1px solid #dce4ee;padding:2px 8px;border-radius:7px;white-space:nowrap}
+.insp-tag.act{background:#fff;border-color:#cfdbe9;font-weight:600}
+.insp-block{display:flex;flex-direction:column;gap:6px}
+.insp-block .k{font:700 10px var(--sans);letter-spacing:.11em;color:#7a8ba1}
+.insp-list{display:flex;flex-direction:column;gap:6px}
+.insp-li{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid #e3eaf3;border-radius:9px;padding:7px 9px;font-size:11.8px;line-height:1.6;color:#435871}
+.insp-num{flex:0 0 17px;width:17px;height:17px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font:700 9px var(--mono);color:var(--c,var(--blue));background:var(--cbg,var(--blue-soft));border:1px solid var(--cl,var(--blue-line));margin-top:1px}
+.insp-io{display:flex;flex-direction:column;gap:5px;background:#fff;border:1px solid #e0e8f2;border-radius:10px;padding:9px 10px;font-size:11.5px;line-height:1.6;color:#4b6078}
+.insp-io div{display:flex;gap:7px;align-items:flex-start}
+.insp-io b{flex:0 0 34px;font:700 10px var(--sans);letter-spacing:.05em;color:#7a8ba1;padding-top:1px}
+.insp-note{font-size:11.7px;line-height:1.72;color:#4c617a;background:#fff;border:1px solid #e0e8f2;border-left:3px solid var(--c,var(--blue));border-radius:9px;padding:9px 10px}
+.insp-note b{color:var(--ink);font-weight:700;margin-right:4px}
+.insp-nav{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding-top:10px;border-top:1px dashed var(--line)}
+.insp-nav button{appearance:none;border:1px solid #d4dfec;background:#fff;color:#3b5069;font:600 11.4px var(--sans);padding:7px 8px;border-radius:9px;cursor:pointer;transition:all .16s ease}
+.insp-nav button:hover:not(:disabled){border-color:#b2c2d6;color:var(--ink);background:#fafcff}
+.insp-nav button:disabled{opacity:.38;cursor:not-allowed}
+
+/* ---------- Phases ---------- */
+.phase-grid{display:grid;grid-template-columns:1.12fr 1fr .88fr;gap:14px;align-items:stretch}
+.phase-card{background:#fff;border:1px solid #dfe6f0;border-radius:16px;padding:16px 16px 13px;box-shadow:0 10px 28px -22px rgba(15,33,56,.32),0 1px 3px rgba(15,33,56,.03);position:relative;overflow:hidden;min-width:0}
+.phase-card::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--pc,#2456d6)}
+.phase-card.now{--pc:linear-gradient(90deg,#2456d6,#0c7c72)}
+.phase-card.next{--pc:linear-gradient(90deg,#b4620c,#e09a2b)}
+.phase-card.no{--pc:linear-gradient(90deg,#94a3b5,#c3cedb)}
+.phase-tag{display:inline-flex;align-items:center;font:700 10px var(--mono);letter-spacing:.06em;padding:3px 8px;border-radius:6px;background:#eef3ff;color:var(--blue);border:1px solid var(--blue-line);margin-bottom:7px}
+.phase-card.next .phase-tag{background:var(--amber-soft);color:var(--amber);border-color:var(--amber-line)}
+.phase-card.no .phase-tag{background:#f1f4f8;color:#607387;border-color:#dce4ee}
+.phase-card h3{margin:0 0 4px;font:700 17px/1.35 var(--serif);color:var(--ink)}
+.phase-card > p{margin:0 0 11px;font-size:11.8px;line-height:1.7;color:var(--muted)}
+.phase-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.phase-li{display:flex;align-items:flex-start;gap:8px;font-size:11.9px;line-height:1.55;color:#40556e}
+.phase-li b{font-weight:600;color:var(--ink-2)}
+.pl-n{flex:0 0 17px;width:17px;height:17px;border-radius:5px;background:#f1f5fa;border:1px solid #dce5ef;display:inline-flex;align-items:center;justify-content:center;font:700 9px var(--mono);color:#5c718a;margin-top:1px}
+.phase-card.now .pl-n{background:var(--blue-soft);border-color:var(--blue-line);color:var(--blue)}
+.phase-li .dot{flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:#e09a2b;margin-top:7px}
+.phase-card.no .phase-li .dot{background:#9aa9bb}
+.phase-note{margin-top:11px;padding-top:9px;border-top:1px dashed var(--line-2);font-size:10.8px;line-height:1.65;color:var(--muted)}
+
+/* ---------- Principles ---------- */
+.principles-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.principle{background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:14px;padding:14px 15px 12px;min-width:0}
+.p-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.p-ico{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font:700 9.5px var(--mono);color:var(--pc,var(--blue));background:var(--pbg,var(--blue-soft));border:1px solid var(--pbd,var(--blue-line))}
+.principle h3{margin:0;font:700 13.4px/1.4 var(--sans);color:var(--ink)}
+.principle p{margin:0;font-size:11.8px;line-height:1.75;color:#52667e}
+.principle:nth-child(1){--pc:var(--amber);--pbg:var(--amber-soft);--pbd:var(--amber-line)}
+.principle:nth-child(2){--pc:var(--green);--pbg:var(--green-soft);--pbd:var(--green-line)}
+.principle:nth-child(3){--pc:var(--teal);--pbg:var(--teal-soft);--pbd:var(--teal-line)}
+.principle:nth-child(4){--pc:var(--blue);--pbg:var(--blue-soft);--pbd:var(--blue-line)}
+.principle:nth-child(5){--pc:var(--purple);--pbg:var(--purple-soft);--pbd:var(--purple-line)}
+.principle:nth-child(6){--pc:var(--steel);--pbg:var(--steel-soft);--pbd:var(--steel-line)}
+
+.foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px;font:500 10.8px var(--mono);color:var(--muted);letter-spacing:.02em}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1180px){
+  .workspace{grid-template-columns:1fr}
+  .inspector{position:static;max-height:none}
+  .phase-grid{grid-template-columns:1fr 1fr}
+  .phase-card.no{grid-column:1 / -1}
+}
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;gap:20px}
+  .principles-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:680px){
+  .topbar-inner{padding:10px 16px;gap:10px}
+  .brand-txt span{display:none}
+  .tabs{margin-left:auto}
+  .tab{padding:6px 10px;font-size:12px}
+  .tab b{display:none}
+  main{padding:18px 16px 44px}
+  section{margin-bottom:38px}
+  .stats{grid-template-columns:1fr 1fr}
+  .phase-grid{grid-template-columns:1fr}
+  .principles-grid{grid-template-columns:1fr}
+  .sec-head{align-items:flex-start;flex-direction:column;gap:8px}
+  .sec-meta{white-space:normal}
+  .chart-top{align-items:flex-start;flex-direction:column;gap:8px}
+  .side-preview{padding:14px 14px 12px}
+  .mi-txt em{white-space:normal}
+  .foot{flex-direction:column;align-items:flex-start;gap:6px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{scroll-behavior:auto !important;transition-duration:0.01ms !important;animation-duration:0.01ms !important;animation-iteration-count:1 !important}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="返回顶部">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-txt"><strong>AccuCount</strong><span>AI 财税 · 功能导航图</span></span>
+    </a>
+    <nav class="tabs" aria-label="页面导航">
+      <a class="tab active" href="#top"><b>00</b>总览</a>
+      <a class="tab" href="#map"><b>01</b>功能导航</a>
+      <a class="tab" href="#phases"><b>02</b>一期 / 二期</a>
+      <a class="tab" href="#principles"><b>03</b>设计原则</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ===== 首屏：标题 + 建议侧边栏 ===== -->
+  <section class="hero" aria-labelledby="page-title">
+    <div class="hero-copy">
+      <div class="kicker"><span class="num">AI · 01</span><span class="line"></span>开发前确认稿 v0.1</div>
+      <h1 id="page-title">AI 财税模块<em>功能导航图</em></h1>
+      <p class="lead">从发票进入到凭证入账的完整导航：先把页面边界、菜单结构和一期范围对齐，再开始写代码。核心是建立“票据收件箱 → 发票台账 → 凭证草稿 → 核对中心”的主链路，让 AI 只负责识别与草稿，入账仍由凭证流程把关。</p>
+      <div class="hero-chips">
+        <span class="chip">6 个一级页面</span>
+        <span class="chip blue">1 个发票台账主数据</span>
+        <span class="chip teal">1 套防重防漏校验</span>
+        <span class="chip purple">正式凭证复用现有模块</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#map">查看功能导航 <span>↓</span></a>
+        <a class="btn btn-ghost" href="#phases">先看一期范围 <span>02</span></a>
+      </div>
+    </div>
+
+    <aside class="side-preview" aria-label="建议侧边栏菜单预览">
+      <div class="sp-head">
+        <div>
+          <div class="sp-title">建议侧边栏 · AI 财税</div>
+          <div class="sp-sub">点击菜单项可在下方定位对应节点</div>
+        </div>
+        <span class="sp-env">ACCUCOUNT UI</span>
+      </div>
+      <div class="sp-group-label">AI 财税</div>
+      <div class="sp-menu">
+        <button class="menu-item tone-inbox active" data-stage="inbox" type="button">
+          <span class="mi-ico">01</span>
+          <span class="mi-txt"><b>票据收件箱</b><em>待处理 · 异常 · 重复</em></span>
+          <span class="mi-tail">入池</span>
+        </button>
+        <button class="menu-item tone-import" data-stage="import" type="button">
+          <span class="mi-ico">02</span>
+          <span class="mi-txt"><b>批量导入</b><em>Excel · PDF · XML / OFD</em></span>
+          <span class="mi-tail">批次</span>
+        </button>
+        <button class="menu-item tone-ledger" data-stage="ledger" type="button">
+          <span class="mi-ico">03</span>
+          <span class="mi-txt"><b>发票台账</b><em>进项销项 · 唯一事实源</em></span>
+          <span class="mi-tail">台账</span>
+        </button>
+        <button class="menu-item tone-drafts" data-stage="drafts" type="button">
+          <span class="mi-ico">04</span>
+          <span class="mi-txt"><b>凭证草稿</b><em>规则生成 · 批量确认</em></span>
+          <span class="mi-tail">草稿</span>
+        </button>
+        <button class="menu-item tone-reconcile" data-stage="reconcile" type="button">
+          <span class="mi-ico">05</span>
+          <span class="mi-txt"><b>核对中心</b><em>税局 · 台账 · 凭证</em></span>
+          <span class="mi-tail">防漏</span>
+        </button>
+        <button class="menu-item tone-rules" data-stage="rules" type="button">
+          <span class="mi-ico">06</span>
+          <span class="mi-txt"><b>AI 规则</b><em>科目映射 · 自动入账策略</em></span>
+          <span class="mi-tail">配置</span>
+        </button>
+      </div>
+      <div class="sp-foot"><b>正式凭证不重复造菜单：</b>沿用现有「凭证」页的审核、反审核、作废与审计日志；AI 草稿确认后进入现有凭证流程。</div>
+    </aside>
+  </section>
+
+  <!-- ===== 指标 ===== -->
+  <div class="stats" aria-label="方案关键数字">
+    <div class="stat"><b>6<i>个</i></b><span>一级业务页面<br>收件箱到核对中心</span></div>
+    <div class="stat"><b>3<i>层</i></b><span>原始文件 → 发票台账<br>→ 凭证关联</span></div>
+    <div class="stat"><b>5<i>关</i></b><span>解析、唯一键、业务<br>规则、三方核对</span></div>
+    <div class="stat"><b>1<i>源</i></b><span>发票台账唯一事实源<br>已入账由凭证回写</span></div>
+  </div>
+
+  <!-- ===== 功能导航图 ===== -->
+  <section id="map" aria-labelledby="map-title">
+    <div class="sec-head">
+      <div>
+        <div class="kicker"><span class="num">01</span><span class="line"></span>功能导航总览</div>
+        <h2 id="map-title">一张图看清：从哪里进、在哪里审、到哪里入账</h2>
+        <p class="sec-lead">点击任一节点，右侧显示对应页面的定位、页面内模块、主要操作和开发边界。虚线框的「AI 规则」是贯穿全链路的支撑配置。</p>
+      </div>
+      <span class="sec-meta">点击节点查看详情</span>
+    </div>
+
+    <div class="workspace">
+      <div class="chart-card">
+        <div class="chart-top">
+          <div>
+            <div class="chart-title">AI 财税主链路</div>
+            <div class="chart-sub">采集 → 收件箱 → 导入解析 → 发票台账 → 凭证草稿 → 审核入账 → 核对</div>
+          </div>
+          <div class="chart-key" aria-label="图例">
+            <span><i class="key-dot"></i>一期页面</span>
+            <span><i class="key-reuse"></i>复用现有 / 支撑</span>
+          </div>
+        </div>
+
+        <div class="flow-scroll">
+          <div class="flow-inner">
+            <!-- 采集入口 -->
+            <div class="channels" aria-label="采集入口">
+              <div class="channels-label"><b>采集入口</b><small>一期先跑通前两项</small></div>
+              <span class="chan is-now">网页上传<em>一期</em></span>
+              <span class="chan is-now">批量导入<em>一期</em></span>
+              <span class="chan">邮箱收票<em>二期</em></span>
+              <span class="chan">飞书机器人<em>二期</em></span>
+              <span class="chan">企业微信<em>二期</em></span>
+              <span class="chan">开放 API<em>二期</em></span>
+            </div>
+
+            <!-- 主流程节点 -->
+            <div class="flow-track" role="group" aria-label="AI 财税主流程">
+              <button class="node tone-inbox active" data-stage="inbox" data-tone="inbox" type="button">
+                <span class="node-top"><span class="n-step">01</span><span class="n-badge">一期</span></span>
+                <span class="n-title">票据收件箱</span>
+                <span class="n-sub">收到的票据先入池，不直接碰凭证</span>
+                <span class="n-foot">原票预览 · 字段修正 · 忽略</span>
+              </button>
+              <div class="conn" aria-hidden="true"><div class="cline"></div></div>
+
+              <button class="node tone-import" data-stage="import" data-tone="import" type="button">
+                <span class="node-top"><span class="n-step">02</span><span class="n-badge">一期</span></span>
+                <span class="n-title">批量导入</span>
+                <span class="n-sub">Excel 税局导出 / PDF / XML</span>
+                <span class="n-foot">列映射 · 预览校验 · 去重</span>
+              </button>
+              <div class="conn" aria-hidden="true"><div class="cline"></div></div>
+
+              <button class="node tone-ledger" data-stage="ledger" data-tone="ledger" type="button">
+                <span class="node-top"><span class="n-step">03</span><span class="n-badge">一期</span></span>
+                <span class="n-title">发票台账</span>
+                <span class="n-sub">进项销项唯一台账，可追溯</span>
+                <span class="n-foot">唯一键防重 · 原票归档</span>
+              </button>
+              <div class="conn" aria-hidden="true"><div class="cline"></div></div>
+
+              <button class="node tone-drafts" data-stage="drafts" data-tone="drafts" type="button">
+                <span class="node-top"><span class="n-step">04</span><span class="n-badge">一期</span></span>
+                <span class="n-title">凭证草稿</span>
+                <span class="n-sub">规则生成分录，人工把关</span>
+                <span class="n-foot">批量确认 · 汇总生成</span>
+              </button>
+              <div class="conn" aria-hidden="true"><div class="cline"></div></div>
+
+              <button class="node tone-post" data-stage="post" data-tone="post" type="button">
+                <span class="node-top"><span class="n-step">05</span><span class="n-badge reuse">复用现有</span></span>
+                <span class="n-title">审核入账</span>
+                <span class="n-sub">沿用现有凭证审核与记账流程</span>
+                <span class="n-foot">审核后自动回写已入账</span>
+              </button>
+              <div class="conn" aria-hidden="true"><div class="cline"></div></div>
+
+              <button class="node tone-reconcile" data-stage="reconcile" data-tone="reconcile" type="button">
+                <span class="node-top"><span class="n-step">06</span><span class="n-badge">一期</span></span>
+                <span class="n-title">核对中心</span>
+                <span class="n-sub">税局导出 · 台账 · 凭证三方核对</span>
+                <span class="n-foot">差异清单 · 结账检查</span>
+              </button>
+            </div>
+
+            <!-- 支撑层 -->
+            <div class="support-row">
+              <div class="support-label">支撑层</div>
+              <button class="node node-support tone-rules" data-stage="rules" data-tone="rules" type="button">
+                <span class="support-title"><span class="n-step">07</span><b>AI 规则</b></span>
+                <span class="support-desc">票种税率 · 科目映射 · 往来匹配 · 自动入账阈值 · 渠道与模型配置</span>
+                <span class="n-badge">贯穿全链路</span>
+              </button>
+            </div>
+
+            <div class="flow-status" aria-label="发票状态流转">
+              <span class="fs-label">发票状态</span>
+              <span class="fs-pill start">已导入</span><span class="fs-arrow">→</span>
+              <span class="fs-pill">待确认</span><span class="fs-arrow">→</span>
+              <span class="fs-pill">已生成草稿</span><span class="fs-arrow">→</span>
+              <span class="fs-pill ok">已入账</span>
+              <span class="fs-arrow">/</span>
+              <span class="fs-pill warn">异常 · 重复 · 无需入账</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧详情 -->
+      <aside class="inspector tone-inbox" id="inspector" data-tone="inbox" aria-live="polite" aria-label="节点详情">
+        <div class="insp-top">
+          <span class="insp-eyebrow"><i class="insp-dot"></i><span id="insp-eyebrow">NAV 01 · 一期页面</span></span>
+          <span class="insp-kind" id="insp-kind">一级导航</span>
+        </div>
+        <h3 id="insp-title">票据收件箱</h3>
+        <p class="insp-desc" id="insp-desc"></p>
+        <div class="insp-tags" id="insp-tags"></div>
+        <div class="insp-block">
+          <div class="k">页面内模块</div>
+          <div class="insp-list" id="insp-blocks"></div>
+        </div>
+        <div class="insp-block">
+          <div class="k">主要操作</div>
+          <div class="insp-tags" id="insp-actions"></div>
+        </div>
+        <div class="insp-io" id="insp-io"></div>
+        <div class="insp-note" id="insp-note"></div>
+        <div class="insp-nav">
+          <button id="insp-prev" type="button">← 上一节点</button>
+          <button id="insp-next" type="button">下一节点 →</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== 一期 / 二期 ===== -->
+  <section id="phases" aria-labelledby="phases-title">
+    <div class="sec-head">
+      <div>
+        <div class="kicker"><span class="num">02</span><span class="line"></span>实施范围</div>
+        <h2 id="phases-title">一期先跑通主链路，二期再接渠道和自动入账</h2>
+        <p class="sec-lead">先把 Excel / PDF / XML 的批量导入、发票台账、凭证草稿和核对闭环做扎实，每个渠道后续只是增加适配器。</p>
+      </div>
+      <span class="sec-meta">范围先小，闭环先通</span>
+    </div>
+
+    <div class="phase-grid">
+      <article class="phase-card now">
+        <span class="phase-tag">一期 · 本次实现</span>
+        <h3>先把主链路跑通</h3>
+        <p>目标是能真实导入一批发票，生成可核对、可确认的凭证草稿，并且能查重、能对账。</p>
+        <ol class="phase-list">
+          <li class="phase-li"><span class="pl-n">1</span><span><b>票据收件箱：</b>Web 上传、待处理/异常池、原票预览</span></li>
+          <li class="phase-li"><span class="pl-n">2</span><span><b>批量导入：</b>税局 Excel 列映射、PDF/XML/OFD 解析、批次记录</span></li>
+          <li class="phase-li"><span class="pl-n">3</span><span><b>发票台账：</b>唯一键防重、状态机、附件归档、进销项筛选</span></li>
+          <li class="phase-li"><span class="pl-n">4</span><span><b>凭证草稿：</b>基础科目映射、草稿编辑、批量确认生成凭证</span></li>
+          <li class="phase-li"><span class="pl-n">5</span><span><b>核对中心基础版：</b>台账汇总、凭证汇总、未处理差异清单</span></li>
+          <li class="phase-li"><span class="pl-n">6</span><span><b>AI 规则基础：</b>票种税率、科目映射规则维护</span></li>
+        </ol>
+        <div class="phase-note">页面统一走服务端分页；批量写入按 500～1000 行分块 upsert。</div>
+      </article>
+
+      <article class="phase-card next">
+        <span class="phase-tag">二期 · 后续增强</span>
+        <h3>接渠道、接查验、提效率</h3>
+        <p>主链路验证稳定后，再接外部渠道和更自动化的能力。</p>
+        <ul class="phase-list">
+          <li class="phase-li"><span class="dot"></span><span><b>渠道接入：</b>邮箱收票、飞书机器人、企业微信、开放 API</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>发票查验：</b>查验状态、作废/红冲联动、异常提醒</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>自动入账策略：</b>高置信度、低风险规则 + 阈值</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>汇总凭证：</b>按期间/税率/科目汇总，支持逐票追溯</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>批量审核：</b>草稿批量确认、批量审核（可选）</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>移动端：</b>手机拍照 / 分享上传</span></li>
+        </ul>
+        <div class="phase-note">二期能力不改变发票台账与凭证关联的核心模型。</div>
+      </article>
+
+      <article class="phase-card no">
+        <span class="phase-tag">暂不做 · 明确边界</span>
+        <h3>避开高风险和伪需求</h3>
+        <p>一期不做下面这些，避免范围失控或留下财务风险。</p>
+        <ul class="phase-list">
+          <li class="phase-li"><span class="dot"></span><span><b>个人微信外挂 / hook：</b>无官方接口，不稳定且有封号风险</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>未经审核直接记账：</b>AI 只能出草稿，入账必须走凭证状态</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>多公司 SaaS / 复杂审批流：</b>先预留 company_id，后续按需再做</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>自训练 OCR 平台：</b>先用成熟解析 + 规则 + 人工修正闭环</span></li>
+          <li class="phase-li"><span class="dot"></span><span><b>直接改税局数据 / 绕过查验：</b>识别失败就进异常池处理</span></li>
+        </ul>
+        <div class="phase-note">所有“无需入账”的发票都必须填写原因与操作人。</div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== 设计原则 ===== -->
+  <section id="principles" aria-labelledby="principles-title">
+    <div class="sec-head">
+      <div>
+        <div class="kicker"><span class="num">03</span><span class="line"></span>设计原则</div>
+        <h2 id="principles-title">六条底线，保证“省事但不乱账”</h2>
+        <p class="sec-lead">导航图可以迭代，下面六条是后续所有页面和数据结构都要遵守的原则。</p>
+      </div>
+      <span class="sec-meta">开发与验收共同标准</span>
+    </div>
+
+    <div class="principles-grid">
+      <article class="principle">
+        <div class="p-head"><span class="p-ico">01</span><h3>发票台账是唯一事实源</h3></div>
+        <p>一张发票一条主记录，Excel、PDF、XML、邮箱和聊天渠道最终都归并到同一张发票台账，不各自生成一套数据。</p>
+      </article>
+      <article class="principle">
+        <div class="p-head"><span class="p-ico">02</span><h3>“已入账”由凭证状态驱动</h3></div>
+        <p>发票台账不提供手工“已入账”开关；只有正式凭证审核通过后才自动回写状态，作废或反审核也同步回写。</p>
+      </article>
+      <article class="principle">
+        <div class="p-head"><span class="p-ico">03</span><h3>防重靠数据库唯一约束</h3></div>
+        <p>用公司 + 发票代码 + 发票号码做唯一键，配合文件哈希和发票-凭证关联表兜底；跨渠道重复发送不会重复入账。</p>
+      </article>
+      <article class="principle">
+        <div class="p-head"><span class="p-ico">04</span><h3>防漏靠三方核对</h3></div>
+        <p>每月核对电子税务局导出、发票台账和已入账凭证的张数、金额、税额，差额进入差异清单，不能靠人工翻表。</p>
+      </article>
+      <article class="principle">
+        <div class="p-head"><span class="p-ico">05</span><h3>AI 识别只出草稿</h3></div>
+        <p>AI 负责抽取和分类，借贷规则、税额计算、期间校验和防重由确定性引擎执行；人工确认后才生成正式凭证。</p>
+      </article>
+      <article class="principle">
+        <div class="p-head"><span class="p-ico">06</span><h3>流程度先治导入与查询</h3></div>
+        <p>SQLite 足够支撑几万张发票；批量 upsert、组合索引、服务端分页、附件存磁盘，避免逐行提交与一次性渲染。</p>
+      </article>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>AccuCount · AI 财税模块功能导航图 · v0.1 提案</span>
+    <span>确认导航与一期范围后开始编写代码</span>
+  </footer>
+</main>
+
+<script>
+/* ===== 节点数据 ===== */
+const STAGE_ORDER = ["inbox", "import", "ledger", "drafts", "post", "reconcile", "rules"];
+const STAGES = {
+  inbox: {
+    code: "NAV 01", phase: "一期页面", kind: "一级导航", tone: "inbox",
+    title: "票据收件箱",
+    desc: "所有渠道进来的发票、截图、PDF / XML 和文字先进入统一收件箱，在这里完成预览、修正、忽略或转草稿，不直接碰正式凭证。",
+    tags: ["一期", "Web 上传", "统一入口"],
+    blocks: [
+      "状态分栏：待处理 / 识别中 / 待确认 / 异常与重复",
+      "原票预览与识别字段并排，支持逐项修正",
+      "异常池：缺字段、金额不平、购买方税号不符、重复票",
+      "上传操作与拖拽区，支持一次选择多个文件"
+    ],
+    actions: ["上传发票", "修正字段", "标记重复", "忽略票据", "转凭证草稿"],
+    up: "网页上传、批量导入、后续飞书 / 邮箱渠道",
+    down: "标准化发票台账记录 + 待确认的凭证草稿",
+    note: "异常票、重复票、缺原票单独成池；列表按状态索引分页，不一次渲染全量。"
+  },
+  import: {
+    code: "NAV 02", phase: "一期页面", kind: "一级导航", tone: "import",
+    title: "批量导入",
+    desc: "把电子税务局导出的 Excel 和 PDF / XML / OFD 批量接进来，先做列映射和校验预览，再合并写入发票台账；每一次导入都保留批次。",
+    tags: ["一期", "Excel 列映射", "PDF / XML / OFD", "导入批次"],
+    blocks: [
+      "Excel 向导：自动识别表头、手动映射列、错误行报告",
+      "文件解析：电子发票 XML / OFD、PDF 文字层、图片 OCR",
+      "导入批次：文件哈希、期间范围、总行数、新增 / 重复 / 异常数",
+      "差异预览：本次导出与上次导出的新增和状态变化"
+    ],
+    actions: ["选择文件", "映射列名", "预览校验", "合并导入", "下载错误行", "查看批次"],
+    up: "电子税务局导出 Excel、原始发票 PDF / XML / OFD 文件",
+    down: "导入批次记录 + 标准化发票台账 + 异常清单",
+    note: "按发票唯一键 upsert，500～1000 行分批提交；重复行报告为已存在，不阻塞界面。"
+  },
+  ledger: {
+    code: "NAV 03", phase: "一期页面", kind: "一级导航", tone: "ledger",
+    title: "发票台账",
+    desc: "进项、销项发票的唯一事实来源：一张发票一条主记录，金额、税额、状态、附件和关联凭证全部能追溯。",
+    tags: ["一期", "唯一事实源", "进项 / 销项", "防重核心"],
+    blocks: [
+      "进项 / 销项切换，按日期、销方、状态、票种筛选",
+      "汇总卡片：张数、不含税金额、税额、价税合计",
+      "发票详情抽屉：票面字段、原始附件、识别来源",
+      "入账关系：关联凭证号、草稿状态、无需入账原因"
+    ],
+    actions: ["筛选查询", "查看原票", "补传附件", "标记无需入账", "跳转凭证"],
+    up: "票据收件箱、批量导入、后续发票查验结果",
+    down: "待生成草稿的发票、已入账追溯、核对中心数据源",
+    note: "唯一约束（公司 + 发票代码 + 发票号码）；数电票没有发票代码时统一存空字符串，避免 NULL 绕过唯一约束。"
+  },
+  drafts: {
+    code: "NAV 04", phase: "一期页面", kind: "一级导航", tone: "drafts",
+    title: "凭证草稿",
+    desc: "按规则匹配科目、税率、辅助核算，生成可检查、可修改、可批量确认的凭证草稿；确认后才产生正式凭证。",
+    tags: ["一期", "规则映射", "人工确认", "批量生成"],
+    blocks: [
+      "草稿列表：按期间、票种、状态、供应商筛选",
+      "规则命中说明：为什么选这个科目、税率、进项税处理",
+      "分录编辑：科目、金额、往来单位、备注，实时借贷平衡",
+      "生成方式：逐票草稿 / 按期间或税率汇总草稿"
+    ],
+    actions: ["批量生成草稿", "调整科目", "拆分 / 汇总", "确认生成凭证", "忽略"],
+    up: "发票台账、现有采购 / 销售业务单据",
+    down: "正式凭证记录，进入现有凭证审核流程",
+    note: "费用票生成凭证草稿；存货采购 / 销售发票优先走现有采购、销售链，避免破坏库存成本与往来核销。"
+  },
+  post: {
+    code: "NAV 05", phase: "复用现有", kind: "复用现有", tone: "post",
+    title: "审核入账",
+    desc: "不新增一套凭证中心，直接沿用现有「凭证」页的草稿 → 审核 → 记账流程、审计日志与期间校验。",
+    tags: ["复用", "现有凭证页", "审核后回写"],
+    blocks: [
+      "现有凭证列表与凭证详情，无需重复开发",
+      "凭证关联原票：从凭证直接打开发票附件与台账",
+      "审核 / 反审核 / 作废，沿用现有权限与审计日志",
+      "入账结果自动回写发票台账状态"
+    ],
+    actions: ["审核凭证", "反审核", "作废", "查看关联发票", "打印凭证"],
+    up: "凭证草稿确认后生成的正式凭证",
+    down: "已入账凭证 + 发票台账状态「已入账」+ 核对中心数据",
+    note: "AI 生成时 maker=AI采集、status=draft；人工审核通过后才算入账，保留完整操作轨迹。"
+  },
+  reconcile: {
+    code: "NAV 06", phase: "一期基础版", kind: "一级导航", tone: "reconcile",
+    title: "核对中心",
+    desc: "每月对照税局导出、发票台账、已入账凭证三套数，专门发现漏票、差票、重复票和跨期票。",
+    tags: ["一期", "防漏核心", "月末结账"],
+    blocks: [
+      "三方汇总：税局导出 vs 发票台账 vs 已入账凭证（张数 / 金额 / 税额）",
+      "未处理清单：待确认、异常、重复、无需入账、跨期",
+      "导入批次对比：本次与上次导出新增 / 状态变化",
+      "期末结账检查：未处理发票提醒与确认"
+    ],
+    actions: ["选择期间", "刷新核对", "查看差异", "导出差异表", "结账前确认"],
+    up: "导入批次、发票台账、已入账凭证",
+    down: "差异清单、核对报告、结账检查结果",
+    note: "防漏靠对账，不只靠人去翻台账；所有「无需入账」必须有原因和操作人。"
+  },
+  rules: {
+    code: "NAV 07", phase: "一期基础 / 二期增强", kind: "支撑配置", tone: "rules",
+    title: "AI 规则",
+    desc: "把识别结果映射成会计分录和经验规则，让系统越用越准；规则是 AI 与确定性核算引擎之间的桥梁。",
+    tags: ["支撑层", "贯穿全链路", "越用越准"],
+    blocks: [
+      "票种与税率：专票 / 普票、一般纳税人 / 小规模、可抵扣判断",
+      "科目映射：销方税号 + 商品关键词 → 费用 / 存货 / 资产科目",
+      "往来匹配：供应商 / 客户名称与税号自动匹配已有档案",
+      "自动入账阈值与渠道配置：二期再开放"
+    ],
+    actions: ["新增规则", "调整优先级", "测试命中", "查看修改记录"],
+    up: "人工修正草稿时沉淀的规则、业务配置",
+    down: "科目建议、税率判断、规则命中说明供草稿页使用",
+    note: "人工修改草稿时沉淀「销方税号 + 商品关键词 → 科目 / 税率」；AI 只给建议，规则和校验决定结果。"
+  }
+};
+
+/* ===== 渲染右侧详情 ===== */
+const insp = document.getElementById("inspector");
+const el = {
+  eyebrow: document.getElementById("insp-eyebrow"),
+  kind: document.getElementById("insp-kind"),
+  title: document.getElementById("insp-title"),
+  desc: document.getElementById("insp-desc"),
+  tags: document.getElementById("insp-tags"),
+  blocks: document.getElementById("insp-blocks"),
+  actions: document.getElementById("insp-actions"),
+  io: document.getElementById("insp-io"),
+  note: document.getElementById("insp-note"),
+  prev: document.getElementById("insp-prev"),
+  next: document.getElementById("insp-next")
+};
+let currentStage = "inbox";
+
+function renderInspector(key) {
+  const s = STAGES[key];
+  if (!s) return;
+  insp.dataset.tone = s.tone;
+  insp.className = "inspector tone-" + s.tone;
+  el.eyebrow.textContent = s.code + " · " + s.phase;
+  el.kind.textContent = s.kind;
+  el.title.textContent = s.title;
+  el.desc.textContent = s.desc;
+  el.tags.innerHTML = s.tags.map(t => '<span class="insp-tag">' + t + '</span>').join("");
+  el.blocks.innerHTML = s.blocks.map((b, i) =>
+    '<div class="insp-li"><span class="insp-num">' + (i + 1) + '</span><span>' + b + '</span></div>'
+  ).join("");
+  el.actions.innerHTML = s.actions.map(a => '<span class="insp-tag act">' + a + '</span>').join("");
+  el.io.innerHTML =
+    '<div><b>上游</b><span>' + s.up + '</span></div>' +
+    '<div><b>下游</b><span>' + s.down + '</span></div>';
+  el.note.innerHTML = '<b>开发提示</b>' + s.note;
+  const idx = STAGE_ORDER.indexOf(key);
+  el.prev.disabled = idx <= 0;
+  el.next.disabled = idx >= STAGE_ORDER.length - 1;
+}
+
+function selectStage(key, opts) {
+  if (!STAGES[key]) return;
+  currentStage = key;
+  document.querySelectorAll("[data-stage]").forEach(btn => {
+    const active = btn.dataset.stage === key;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  renderInspector(key);
+  if (opts && opts.scroll) {
+    document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+document.querySelectorAll("[data-stage]").forEach(btn => {
+  btn.addEventListener("click", () => selectStage(btn.dataset.stage, { scroll: true }));
+});
+
+el.prev.addEventListener("click", () => {
+  const idx = STAGE_ORDER.indexOf(currentStage);
+  if (idx > 0) selectStage(STAGE_ORDER[idx - 1]);
+});
+el.next.addEventListener("click", () => {
+  const idx = STAGE_ORDER.indexOf(currentStage);
+  if (idx < STAGE_ORDER.length - 1) selectStage(STAGE_ORDER[idx + 1]);
+});
+
+selectStage("inbox");
+
+/* ===== 顶部标签高亮 ===== */
+const tabs = Array.from(document.querySelectorAll(".tab"));
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    tabs.forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+  });
+});
+</script>
+</body>
+</html>

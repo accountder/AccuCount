@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERPNext 流程图 · 源码视角</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ink:#0f2138; --ink-2:#2c4059; --muted:#61738a; --faint:#8494a8;
+  --line:#dbe3ee; --line-2:#e8edf5; --bg:#eef2f8; --card:#ffffff; --paper:#f7f9fc;
+  --selling:#2456d6; --buying:#b4620c; --stock:#0c7c72; --mfg:#c1411b; --accounts:#6539cc;
+  --engine:#4d5f78; --ledger:#0e2440; --gold:#e09a2b;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --mono:"JetBrains Mono","Cascadia Mono","Consolas","SFMono-Regular",monospace;
+  --radius:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.6;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(15,33,56,.075) 1px, transparent 1px), linear-gradient(180deg,#f4f7fb 0%, #edf1f8 100%);
+  background-size:22px 22px, 100% 100%;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:#ffe3ad;color:#1a2c44}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:60;
+  display:flex; align-items:center; gap:22px;
+  padding:12px 28px;
+  background:rgba(248,250,253,.86); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(15,33,56,.09);
+}
+.brand{display:flex;align-items:center;gap:11px;flex-shrink:0}
+.mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(150deg,#17345c,#0b1c35);display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 8px;box-shadow:0 4px 12px rgba(14,36,64,.28)}
+.mark i{display:block;height:3px;border-radius:2px;background:#f2c36b}
+.mark i:nth-child(1){width:100%}
+.mark i:nth-child(2){width:70%}
+.mark i:nth-child(3){width:45%;background:#8fb4e8}
+.brand-txt{display:flex;flex-direction:column;line-height:1.25}
+.brand-txt strong{font:700 15.5px var(--sans);letter-spacing:.01em}
+.brand-txt span{font:500 10.6px var(--mono);color:var(--muted)}
+.tabs{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  appearance:none;border:1px solid transparent;background:transparent;cursor:pointer;white-space:nowrap;
+  font:500 13px var(--sans);color:#3b4f68;padding:7px 12px 7px 10px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:7px;transition:all .18s ease;
+}
+.tab b{font:600 10px var(--mono);color:var(--faint);letter-spacing:.02em}
+.tab:hover{background:rgba(15,33,56,.06);color:var(--ink)}
+.tab.active{background:var(--ink);color:#fff;box-shadow:0 4px 12px rgba(15,33,56,.22)}
+.tab.active b{color:#f2c36b}
+
+/* ---------- Main / views ---------- */
+main{max-width:1500px;margin:0 auto;padding:26px 28px 64px}
+.view{display:none}
+.view.active{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.view-head{max-width:1040px;margin:10px 0 20px}
+.kicker{display:inline-flex;align-items:center;gap:9px;font:700 11px var(--mono);letter-spacing:.14em;color:var(--muted);margin-bottom:12px}
+.kicker .num{background:var(--ink);color:#f2c36b;padding:2px 8px;border-radius:6px;letter-spacing:.04em}
+.kicker .line{width:34px;height:1px;background:#b9c5d5}
+h1{font:700 clamp(26px,2.5vw,36px)/1.3 var(--serif);margin:0 0 12px;color:var(--ink);letter-spacing:.005em}
+h1 em{font-style:normal;color:var(--selling);position:relative;white-space:nowrap}
+h1 em::after{content:'';position:absolute;left:0;right:0;bottom:2px;height:7px;background:rgba(36,86,214,.13);border-radius:3px;z-index:-1}
+.lead{margin:0;color:#465a73;font-size:14.4px;line-height:1.85;max-width:960px}
+.lead code{font-family:var(--mono);font-size:12.5px;background:#e9eef6;padding:1px 6px;border-radius:5px;color:#25405e}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 4px;max-width:1040px}
+.stat{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:flex;align-items:baseline;gap:10px}
+.stat b{font:700 24px/1 var(--serif);color:var(--ink);letter-spacing:-.01em}
+.stat span{font-size:12px;color:var(--muted);line-height:1.45}
+.stat b i{font-style:normal;font-size:12px;font-weight:600;font-family:var(--sans);color:var(--muted);margin-left:2px}
+
+/* master data strip */
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:16px 0 14px;padding:10px 14px;background:rgba(255,255,255,.62);border:1px dashed #cdd8e6;border-radius:14px}
+.strip .lbl{font:700 11px var(--sans);letter-spacing:.1em;color:var(--muted);margin-right:6px;display:flex;align-items:center;gap:7px}
+.strip .lbl::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.md{font:500 12px var(--sans);color:#33485f;background:#fff;border:1px solid #dbe3ee;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.md em{font-style:normal;font:500 10.6px var(--mono);color:var(--faint);margin-left:5px}
+
+/* chart shell */
+.chart-shell{
+  display:grid;grid-template-columns:minmax(0,1fr) 322px;
+  background:var(--card);border:1px solid #dfe6f0;border-radius:var(--radius);overflow:hidden;
+  box-shadow:0 14px 40px -18px rgba(15,33,56,.25), 0 2px 6px rgba(15,33,56,.04);
+}
+.chart-col{min-width:0;padding:12px 6px 10px 12px;display:flex;flex-direction:column}
+.canvas{padding:6px 2px 0}
+.canvas svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 12px 4px;margin-top:2px;border-top:1px dashed var(--line-2);font-size:11.6px;color:var(--muted)}
+.lg-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sw{display:inline-block;width:18px;height:12px;border-radius:4px}
+.sw-doc{background:#fff;border:1.4px solid #bccbdd;box-shadow:inset 0 3px 0 var(--selling)}
+.sw-eng{background:#eef2f7;border:1.4px dashed #7385a0}
+.sw-led{background:linear-gradient(135deg,#17335b,#0c1f39)}
+.sw-note{background:#fff;border:1.4px solid #cfd9e6}
+.lg-arrow{font-style:normal;color:#566980;font-weight:700}
+.lg-hint{margin-left:auto;font-size:11.2px;color:var(--faint)}
+
+/* inspector */
+.inspector{
+  border-left:1px solid var(--line-2);padding:22px 22px 24px;
+  background:linear-gradient(180deg,#fbfcff 0%,#f4f8fd 100%);
+  display:flex;flex-direction:column;gap:14px;min-width:0;
+}
+.insp-eyebrow{display:flex;align-items:center;gap:8px;font:700 10.8px var(--mono);letter-spacing:.06em;color:var(--muted);line-height:1.5}
+.insp-dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 3px rgba(15,33,56,.06)}
+.inspector h3{font:700 19px/1.35 var(--sans);color:var(--ink);margin:-2px 0 0;letter-spacing:.005em}
+.insp-desc{font-size:13.1px;line-height:1.8;color:#485c75;margin:0;overflow-wrap:anywhere}
+.insp-block{display:flex;flex-direction:column;gap:7px}
+.insp-block .k{font:700 10.6px var(--sans);letter-spacing:.12em;color:#7a8ba1}
+.insp-path{display:block;margin:0;background:linear-gradient(160deg,#142e53,#0c1f39);color:#d4e3f7;border-radius:10px;padding:10px 12px;font:500 11px/1.65 var(--mono);word-break:break-all;white-space:pre-wrap;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.insp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.insp-list li{position:relative;padding-left:14px;font-size:12.4px;line-height:1.65;color:#3e526b;overflow-wrap:anywhere}
+.insp-list li::before{content:'';position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:1.5px;background:#9fb1c6}
+.insp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip-w{font:600 11.2px var(--sans);padding:4px 10px;border-radius:999px;border:1px solid #d7e1ee;background:#fff;color:#2c4159}
+.chip-w.muted{color:var(--faint);background:#f6f8fb;border-style:dashed}
+.insp-empty{color:var(--muted);font-size:13px;line-height:1.8}
+
+/* svg node interaction */
+.node{cursor:pointer;outline:none}
+.node>rect:first-of-type{transition:stroke .15s ease, stroke-width .15s ease}
+.node:hover>rect:first-of-type{stroke:#8ea5c2}
+.node:focus-visible>rect:first-of-type{stroke:#2456d6;stroke-width:2.2}
+.node.sel>rect:first-of-type{stroke:#e09a2b;stroke-width:2.2}
+.node.sel{filter:drop-shadow(0 3px 6px rgba(224,154,43,.20))}
+
+/* notes */
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.note{background:rgba(255,255,255,.86);border:1px solid #dfe6f0;border-radius:16px;padding:17px 20px 18px}
+.note.wide{grid-column:1/-1}
+.note .k{display:flex;align-items:center;gap:8px;font:700 10.8px var(--mono);letter-spacing:.12em;color:var(--muted);margin-bottom:7px}
+.note .k::before{content:'';width:6px;height:6px;border-radius:2px;background:var(--ink)}
+.note h3{margin:0 0 7px;font:700 15.2px/1.45 var(--sans);color:var(--ink)}
+.note p{margin:0;color:#4e627a;font-size:13.1px;line-height:1.82}
+.note p + p{margin-top:6px}
+.note code{font-family:var(--mono);font-size:11.6px;background:#eef2f8;border:1px solid #e1e8f1;border-radius:5px;padding:1px 5px;color:#27415f;word-break:break-all}
+.note .pathline{display:inline-block;margin-top:8px}
+.tagcloud{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.tagcloud span{font:500 12px var(--mono);background:#fff;border:1px solid #dde5ef;border-radius:8px;padding:4px 9px;color:#2e4a66}
+.tagcloud span b{font:600 10px var(--sans);color:var(--stock);margin-right:5px;letter-spacing:.04em}
+
+/* lifecycle stepper (code view) */
+.lifecycle{margin-top:18px;background:rgba(255,255,255,.86);border:1px solid #dfe6f0;border-radius:16px;padding:18px 20px 20px}
+.lc-title{font:700 11px var(--mono);letter-spacing:.12em;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.lc-title::before{content:'';width:6px;height:6px;border-radius:2px;background:var(--ink)}
+.lc-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1.1fr;gap:8px;align-items:stretch}
+.lc-step{background:#fff;border:1px solid #dbe3ee;border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
+.lc-step::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--engine)}
+.lc-step.s1::before{background:var(--selling)}
+.lc-step.s2::before{background:#b33a3a}
+.lc-step.s3::before{background:var(--gold)}
+.lc-state{align-self:flex-start;font:600 10.2px var(--mono);letter-spacing:.04em;padding:2px 7px;border-radius:6px;background:#eef2f8;color:#455a73}
+.lc-step h4{margin:2px 0 0;font:700 14.2px var(--sans);color:var(--ink)}
+.lc-step p{margin:0;font-size:12px;line-height:1.7;color:#586b83}
+.lc-step p code{font-family:var(--mono);font-size:10.8px;background:#f0f4f9;border-radius:4px;padding:1px 4px;color:#2c4763}
+.lc-arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#7b8da3;min-width:52px}
+.lc-arrow span{font-size:18px;line-height:1;color:var(--ink-2)}
+.lc-arrow em{font-style:normal;font:600 10px var(--sans);color:var(--muted);white-space:nowrap}
+
+/* footer */
+.foot{margin-top:26px;padding-top:14px;border-top:1px dashed #cbd6e4;color:var(--faint);font-size:11.8px;line-height:1.8;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+.foot code{font-family:var(--mono);font-size:11px}
+
+/* responsive */
+@media (max-width:1160px){
+  .chart-shell{grid-template-columns:1fr}
+  .inspector{border-left:none;border-top:1px solid var(--line-2)}
+  .lc-flow{grid-template-columns:1fr}
+  .lc-arrow{flex-direction:row;padding:2px 0}
+  .lc-arrow span{transform:rotate(90deg)}
+}
+@media (max-width:860px){
+  .topbar{flex-wrap:wrap;padding:10px 16px;gap:8px}
+  .tabs{margin-left:0;width:100%}
+  main{padding:18px 14px 48px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .notes{grid-template-columns:1fr}
+  .legend{gap:6px 12px}
+  .lg-hint{margin-left:0}
+}
+@media print{
+  .topbar{position:static}
+  .tabs{display:none}
+  .view{display:block !important;page-break-after:always}
+  body{background:#fff}
+  .chart-shell,.note{box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <div class="brand-txt">
+      <strong>ERPNext 流程地图</strong>
+      <span>frappe/erpnext · develop @ 8c6e806</span>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="流程图视图">
+    <button class="tab active" data-view="overview"><b>01</b>全景总览</button>
+    <button class="tab" data-view="sales"><b>02</b>销售 O2C</button>
+    <button class="tab" data-view="buying"><b>03</b>采购 P2P</button>
+    <button class="tab" data-view="stock"><b>04</b>库存与成本</button>
+    <button class="tab" data-view="mfg"><b>05</b>生产制造</button>
+    <button class="tab" data-view="accounts"><b>06</b>会计总账</button>
+    <button class="tab" data-view="code"><b>07</b>源码架构</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ================= 01 全景总览 ================= -->
+<section class="view active" id="view-overview">
+  <div class="view-head">
+    <div class="kicker"><span class="num">01</span><span>OVERVIEW · 全景</span><span class="line"></span><span>Quote to Cash / Procure to Pay / Plan to Produce</span></div>
+    <h1>ERPNext 的骨架：<em>三条业务主线</em>，最后都落到<em>三本台账</em></h1>
+    <p class="lead">以本地源码 <code>frappe/erpnext @ develop</code>（8c6e806）为准。ERPNext 把业务拆成 539 个 DocType，但真正“变账”的时刻只有一个——单据从 Draft 提交为 Submitted 的 <code>on_submit()</code> 钩子：业务单据负责承诺与流转，控制器负责校验与回写，三本只追加的台账负责记录事实。</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>539</b><span>个 DocType<br>（源码 doctype 目录计数）</span></div>
+    <div class="stat"><b>13</b><span>种 Stock Entry<br>库存用途</span></div>
+    <div class="stat"><b>4</b><span>种存货计价方法<br>FIFO / MA / LIFO / 标准成本</span></div>
+    <div class="stat"><b>3</b><span>本核心台账<br>SLE · PLE · GL</span></div>
+  </div>
+
+  <div class="strip">
+    <span class="lbl">主数据底座</span>
+    <span class="md">Item 物料<em>stock</em></span>
+    <span class="md">Customer 客户<em>selling</em></span>
+    <span class="md">Supplier 供应商<em>buying</em></span>
+    <span class="md">Warehouse 仓库<em>stock</em></span>
+    <span class="md">Account 科目<em>accounts</em></span>
+    <span class="md">Cost Center 成本中心<em>accounts</em></span>
+    <span class="md">BOM 物料清单<em>manufacturing</em></span>
+    <span class="md">Workstation 工作中心<em>manufacturing</em></span>
+    <span class="md">UOM 计量单位<em>stock</em></span>
+  </div>
+
+  <div class="chart-shell">
+    <div class="chart-col">
+      <div class="canvas" id="chart-overview"></div>
+    </div>
+    <aside class="inspector" id="insp-overview" aria-live="polite"></aside>
+  </div>
+
+  <div class="notes">
+    <article class="note">
+      <div class="k">READING ORDER</div>
+      <h3>横向是单据链，纵向是落账</h3>
+      <p>每一条横线是一串业务动作：前者“下推”生成后者草稿（<code>mapper.py</code>），只有提交后才产生台账。草稿（docstatus=0）不会出现在任何一本账里。</p>
+    </article>
+    <article class="note">
+      <div class="k">THREE LEDGERS</div>
+      <h3>三本账的分工</h3>
+      <p><code>Stock Ledger Entry</code> 管数量与估值；<code>Payment Ledger Entry</code> 管往来与核销；<code>GL Entry</code> 管复式总账。库存报表读 SLE，账龄读 PLE，财务报表读 GL。</p>
+    </article>
+    <article class="note">
+      <div class="k">BY THE NUMBERS</div>
+      <h3>模块体量</h3>
+      <p><code>accounts</code> 190 个 DocType 最大，其次 <code>stock</code> 80、<code>manufacturing</code> 53、<code>setup</code> 40、<code>crm</code> 28、<code>assets</code> 26、<code>selling</code> 20、<code>buying</code> 19。</p>
+    </article>
+  </div>
+</section>
+
+<!-- ================= 02 销售 ================= -->
+<section class="view" id="view-sales">
+  <div class="view-head">
+    <div class="kicker"><span class="num">02</span><span>SALES · O2C</span><span class="line"></span><span>报价 → 订单 → 交货 → 开票 → 收款</span></div>
+    <h1>销售：订单只是承诺，<em>交货单</em>才动库存，<em>发票</em>才确认应收</h1>
+    <p class="lead">同一条链上有四种不同性质的提交：Quotation 与 Sales Order 不写任何台账；Delivery Note 写库存台账与成本分录；Sales Invoice 写收入、应收与往来台账；Payment Entry 写银行/现金并核销应收。跨单据转换函数集中在各自目录的 <code>mapper.py</code>。</p>
+  </div>
+  <div class="chart-shell">
+    <div class="chart-col">
+      <div class="canvas" id="chart-sales"></div>
+    </div>
+    <aside class="inspector" id="insp-sales" aria-live="polite"></aside>
+  </div>
+  <div class="notes">
+    <article class="note">
+      <div class="k">CODE ANCHORS</div>
+      <h3>单据从哪来、款从哪收</h3>
+      <p><code>selling/doctype/sales_order/mapper.py</code> → <code>make_delivery_note()</code> / <code>make_sales_invoice()</code>；<code>accounts/doctype/payment_entry/payment_entry.py</code> → <code>get_payment_entry()</code>。</p>
+    </article>
+    <article class="note">
+      <div class="k">FACT CHAIN</div>
+      <h3>一张订单走完，账上发生了什么</h3>
+      <p>SO 不写台账 → DN 写 SLE（出库）+ GL（成本）→ SI 写 GL（应收 / 收入 / 税）+ PLE → PE 写 GL（银行 / 应收）+ PLE（核销）。</p>
+    </article>
+    <article class="note">
+      <div class="k">STATUS &amp; CANCEL</div>
+      <h3>状态回写与取消</h3>
+      <p><code>controllers/status_updater.py</code> 负责 <code>update_prevdoc_status()</code> / <code>update_qty()</code>，维护 SO 的 <code>delivered_qty</code>、<code>billed_qty</code>。取消时台账标记 <code>is_cancelled</code> 或追加反向流水。</p>
+    </article>
+  </div>
+</section>
+
+<!-- ================= 03 采购 ================= -->
+<section class="view" id="view-buying">
+  <div class="view-head">
+    <div class="kicker"><span class="num">03</span><span>BUYING · P2P</span><span class="line"></span><span>申请 → 订单 → 收货 → 发票 → 付款</span></div>
+    <h1>采购：先收货就<em>暂估应付</em>，发票到达后再<em>转正</em></h1>
+    <p class="lead">采购链的关键设计是“货、票、款”三者解耦：Purchase Receipt 入库时按估值记库存，同时贷记暂估应付（Stock Received But Not Billed）；Purchase Invoice 到达后借记暂估应付、确认进项税与应付账款；Payment Entry 最终核销应付。</p>
+  </div>
+  <div class="chart-shell">
+    <div class="chart-col">
+      <div class="canvas" id="chart-buying"></div>
+    </div>
+    <aside class="inspector" id="insp-buying" aria-live="polite"></aside>
+  </div>
+  <div class="notes">
+    <article class="note">
+      <div class="k">CODE ANCHORS</div>
+      <h3>下推函数在哪</h3>
+      <p><code>buying/doctype/purchase_order/mapper.py</code> → <code>make_purchase_receipt()</code> / <code>make_purchase_invoice()</code>；<code>stock/doctype/purchase_receipt/mapper.py</code> → <code>make_purchase_invoice()</code>。</p>
+    </article>
+    <article class="note">
+      <div class="k">GRNI</div>
+      <h3>暂估应付的两步</h3>
+      <p>收货未收票：PR 贷记 <code>Stock Received But Not Billed</code>；发票到达：PI 借记该暂估科目并贷记 <code>Creditors</code>，差额由 Landed Cost / 退货 / 扣款调整。</p>
+    </article>
+    <article class="note">
+      <div class="k">GUARDRAILS</div>
+      <h3>校验与旁路单据</h3>
+      <p>PO 提交做 <code>validate_budget()</code> 预算校验与审批授权；到岸成本用 <code>Landed Cost Voucher</code> 分摊；退货用 <code>is_return</code> 或 Debit Note 红冲。</p>
+    </article>
+  </div>
+</section>
+
+<!-- ================= 04 库存与成本 ================= -->
+<section class="view" id="view-stock">
+  <div class="view-head">
+    <div class="kicker"><span class="num">04</span><span>STOCK · VALUATION</span><span class="line"></span><span>StockController · 数量与估值的事实来源</span></div>
+    <h1>库存记帐：所有单据最终都汇成一条<em>只追加的 SLE 流水</em></h1>
+    <p class="lead">采购收货、交货、库存单、盘点、到岸成本、POS 直开发票——入口不同，但提交后都走同一条路：<code>StockController.update_stock_ledger()</code> 生成 <code>Stock Ledger Entry</code>（数量 + 估值），<code>make_gl_entries()</code> 按永续盘存规则生成存货科目分录，最后 <code>repost_future_sle_and_gle()</code> 在倒填日期时触发 <code>Repost Item Valuation</code> 重算后续流水。</p>
+  </div>
+  <div class="chart-shell">
+    <div class="chart-col">
+      <div class="canvas" id="chart-stock"></div>
+    </div>
+    <aside class="inspector" id="insp-stock" aria-live="polite"></aside>
+  </div>
+  <div class="notes">
+    <article class="note">
+      <div class="k">CODE ANCHORS</div>
+      <h3>库存控制器三件套</h3>
+      <p><code>controllers/stock_controller.py</code> → <code>make_sl_entries()</code> / <code>get_gl_entries()</code> / <code>make_gl_entries()</code> / <code>repost_future_sle_and_gle()</code>；重算实体是 <code>stock/doctype/repost_item_valuation</code>。</p>
+    </article>
+    <article class="note">
+      <div class="k">SLE FIELDS</div>
+      <h3>看懂一行库存流水</h3>
+      <p><code>actual_qty</code> 正入负出；<code>qty_after_transaction</code> 是结存数量；<code>valuation_rate</code> 是本次估值；<code>stock_value_difference</code> 是库存价值变动；顺序由 <code>posting_date + posting_time</code> 决定。</p>
+    </article>
+    <article class="note wide">
+      <div class="k">STOCK ENTRY · PURPOSE 枚举（13 种）</div>
+      <div class="tagcloud">
+        <span><b>01</b>Material Issue</span><span><b>02</b>Material Receipt</span><span><b>03</b>Material Transfer</span>
+        <span><b>04</b>Material Transfer for Manufacture</span><span><b>05</b>Material Consumption for Manufacture</span>
+        <span><b>06</b>Manufacture</span><span><b>07</b>Repack</span><span><b>08</b>Send to Subcontractor</span>
+        <span><b>09</b>Disassemble</span><span><b>10</b>Receive from Customer</span><span><b>11</b>Return Raw Material to Customer</span>
+        <span><b>12</b>Subcontracting Delivery</span><span><b>13</b>Subcontracting Return</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= 05 生产制造 ================= -->
+<section class="view" id="view-mfg">
+  <div class="view-head">
+    <div class="kicker"><span class="num">05</span><span>MANUFACTURING · PLAN TO PRODUCE</span><span class="line"></span><span>BOM → 计划 → 工单 → 领料 → 报工 → 入库</span></div>
+    <h1>制造：以 <em>BOM</em> 为配方，以 <em>Work Order</em> 为轴，把原料经 WIP 变成成品</h1>
+    <p class="lead">生产计划按 BOM 展开净需求，提交后生成 Work Order 与 Material Request；工单提交时按工序创建 Job Card 并可选预留原材料；领料单（Material Transfer for Manufacture）把原料转入 WIP 仓，作业卡记录工时，最后的 Manufacture 库存单消耗原料并产出成品，物料成本 + 作业成本形成成品估值。</p>
+  </div>
+  <div class="chart-shell">
+    <div class="chart-col">
+      <div class="canvas" id="chart-mfg"></div>
+    </div>
+    <aside class="inspector" id="insp-mfg" aria-live="polite"></aside>
+  </div>
+  <div class="notes">
+    <article class="note">
+      <div class="k">CODE ANCHORS</div>
+      <h3>工单是生产的中枢</h3>
+      <p><code>manufacturing/doctype/work_order/work_order.py</code> → <code>on_submit()</code>、<code>create_job_card_from_wo()</code>；下推函数在 <code>work_order/mapper.py</code>（<code>make_stock_entry()</code>、<code>make_work_order()</code>、<code>make_job_card()</code>）。</p>
+    </article>
+    <article class="note">
+      <div class="k">COST FLOW</div>
+      <h3>成本怎么走</h3>
+      <p>领料：原料仓 → WIP 仓，物料成本进入在制品；成品入库：WIP/原料被消耗，成品按“物料 + 作业成本”估值入库，写 SLE 与 GL。</p>
+    </article>
+    <article class="note">
+      <div class="k">SUBCONTRACTING</div>
+      <h3>委外是一条并行链</h3>
+      <p><code>subcontracting/doctype</code> 下有 Subcontracting Order 与 Subcontracting Receipt；发料用 Stock Entry（Send to Subcontractor），收成品用 Subcontracting Receipt。</p>
+    </article>
+  </div>
+</section>
+
+<!-- ================= 06 会计总账 ================= -->
+<section class="view" id="view-accounts">
+  <div class="view-head">
+    <div class="kicker"><span class="num">06</span><span>ACCOUNTS · GENERAL LEDGER</span><span class="line"></span><span>AccountsController → GL Entry + Payment Ledger Entry</span></div>
+    <h1>会计：每张单据的终点都是<em>借贷平衡的 GL Entry</em></h1>
+    <p class="lead">会计单据（发票、收付款、手工凭证、折旧、期末结转等）提交时调用 <code>make_gl_entries()</code> 写入 <code>GL Entry</code>；涉及客户/供应商的往来还会写入 <code>Payment Ledger Entry</code> 跟踪未收未付与核销。财务报表只汇总 GL，账龄与对账单读 PLE，库存估值读 SLE。</p>
+  </div>
+  <div class="chart-shell">
+    <div class="chart-col">
+      <div class="canvas" id="chart-accounts"></div>
+    </div>
+    <aside class="inspector" id="insp-accounts" aria-live="polite"></aside>
+  </div>
+  <div class="notes">
+    <article class="note">
+      <div class="k">DOUBLE-ENTRY CHEATSHEET</div>
+      <h3>常见分录速查</h3>
+      <p>销售发票：借 应收 / 贷 收入 + 销项税 · 收款：借 银行 / 贷 应收 · 采购收货：借 库存 / 贷 暂估应付 · 采购发票：借 暂估应付 + 进项税 / 贷 应付 · 付款：借 应付 / 贷 银行。</p>
+    </article>
+    <article class="note">
+      <div class="k">CODE ANCHORS</div>
+      <h3>分录从哪生成</h3>
+      <p><code>controllers/accounts_controller.py</code> → <code>get_gl_dict()</code> / <code>make_gl_entries()</code>；台账定义在 <code>accounts/doctype/gl_entry</code> 与 <code>payment_ledger_entry</code>；重算在 <code>repost_accounting_ledger</code>。</p>
+    </article>
+    <article class="note">
+      <div class="k">REPORTING SOURCE</div>
+      <h3>报表口径别搞混</h3>
+      <p>资产负债表 / 利润表 / 现金流量表 / 试算平衡 / 总账 → GL Entry；应收应付账龄与对账单 → Payment Ledger Entry；库存账龄与存货估值 → Stock Ledger Entry。</p>
+    </article>
+  </div>
+</section>
+
+<!-- ================= 07 源码架构 ================= -->
+<section class="view" id="view-code">
+  <div class="view-head">
+    <div class="kicker"><span class="num">07</span><span>ARCHITECTURE · SOURCE MAP</span><span class="line"></span><span>Module → DocType → Controller → Framework → DB</span></div>
+    <h1>源码架构：一个 DocType 目录 = <em>JSON + Python + JS</em>，转换逻辑放 <em>mapper.py</em></h1>
+    <p class="lead">ERPNext 的扩展点是 Frappe 的 DocType：<code>&lt;name&gt;.json</code> 定义字段与权限，<code>&lt;name&gt;.py</code> 继承共享控制器承载业务规则，<code>&lt;name&gt;.js</code> 处理表单交互，<code>mapper.py</code> 负责跨单据下推。跨模块的校验通过 <code>hooks.py</code> 的 <code>doc_events</code> 挂载。</p>
+  </div>
+  <div class="chart-shell">
+    <div class="chart-col">
+      <div class="canvas" id="chart-code"></div>
+    </div>
+    <aside class="inspector" id="insp-code" aria-live="polite"></aside>
+  </div>
+
+  <div class="lifecycle">
+    <div class="lc-title">单据生命周期 · Frappe Document 状态机（docstatus）</div>
+    <div class="lc-flow">
+      <div class="lc-step s0">
+        <span class="lc-state">docstatus = 0</span>
+        <h4>草稿 Draft</h4>
+        <p>可自由编辑；每次保存触发 <code>validate()</code> 与 hooks 里的 doc_events 校验。不写任何台账。</p>
+      </div>
+      <div class="lc-arrow"><span>→</span><em>Submit 提交</em></div>
+      <div class="lc-step s1">
+        <span class="lc-state">docstatus = 1</span>
+        <h4>已提交 Submitted</h4>
+        <p>触发 <code>on_submit()</code>：写 SLE / GL / PLE、回写源单数量与状态；字段默认锁定，仅 allow_on_submit 字段可再改。</p>
+      </div>
+      <div class="lc-arrow"><span>→</span><em>Cancel 取消</em></div>
+      <div class="lc-step s2">
+        <span class="lc-state">docstatus = 2</span>
+        <h4>已取消 Cancelled</h4>
+        <p>触发 <code>on_cancel()</code>：把台账标记 is_cancelled 或追加反向分录；单据保留可查，取消后删除还会走 <code>on_trash()</code>。</p>
+      </div>
+      <div class="lc-arrow"><span>→</span><em>Amend 修订</em></div>
+      <div class="lc-step s3">
+        <span class="lc-state">amended_from → 原单</span>
+        <h4>修订 Amended</h4>
+        <p>复制原单生成一张新草稿，<code>amended_from</code> 指向原单；重新走 Save → Submit，新单与原单互相关联。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <article class="note">
+      <div class="k">HOOKS.PY</div>
+      <h3>不改源单也能挂逻辑</h3>
+      <p><code>hooks.py</code> 的 <code>doc_events</code> 用 <code>"*"</code> 给所有单据挂 <code>validate</code> 校验（例如 SLA、公司限制、删除任务检查），也可按 DocType 挂 <code>on_submit</code> / <code>on_update</code>；<code>scheduler_events</code> 调度周期任务。</p>
+    </article>
+    <article class="note">
+      <div class="k">HOW TO EXTEND</div>
+      <h3>二次开发的常见路径</h3>
+      <p>加字段：改 DocType JSON 或建 Custom Field → 写逻辑：放进 Controller、<code>mapper.py</code> 或 hooks → 改打印/界面：JS 或 Print Format → 写测试：同目录 <code>test_*.py</code>，并用 <code>bench</code> 跑。</p>
+    </article>
+    <article class="note">
+      <div class="k">MODULE FOOTPRINT</div>
+      <h3>其余模块</h3>
+      <p>CRM 28（Lead / Opportunity / Customer）、Quality 16（Quality Inspection 实际位于 <code>stock/doctype/quality_inspection</code>）、Support 11（Issue / SLA）、Maintenance 5、EDI 2；还有 regional 各国本地化与 setup 配置。</p>
+    </article>
+  </div>
+</section>
+
+<div class="foot">
+  <span>基于本地浅克隆 <code>F:\001vscode\erpnext\erpnext</code>（frappe/erpnext @ develop · 8c6e806）源码逐项核对；图中函数名、字段名均可在对应文件中检索到。</span>
+  <span>ERPNext 采用 GPL-3.0 协议 · 本页仅用于学习与架构观察</span>
+</div>
+
+</main>
+
+<script>
+'use strict';
+/* =========================================================
+   1. 基础工具 / 配色
+   ========================================================= */
+const NS = 'http://www.w3.org/2000/svg';
+const TONES = {
+  selling:{solid:'#2456d6',soft:'#e9f0ff',ink:'#1b3fa8'},
+  buying:{solid:'#b4620c',soft:'#fdf0de',ink:'#8a4906'},
+  stock:{solid:'#0c7c72',soft:'#e0f4f1',ink:'#0a5f57'},
+  mfg:{solid:'#c1411b',soft:'#fdebe3',ink:'#93300f'},
+  accounts:{solid:'#6539cc',soft:'#efe9ff',ink:'#4c2aa3'},
+  engine:{solid:'#4d5f78',soft:'#edf1f6',ink:'#33465e'},
+  ledger:{solid:'#0e2440',soft:'#e6ebf2',ink:'#0e2440'},
+  neutral:{solid:'#7a8ca3',soft:'#f1f4f8',ink:'#47586e'}
+};
+
+function svgEl(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  if(attrs){ for(const k in attrs){ e.setAttribute(k, attrs[k]); } }
+  if(parent){ parent.appendChild(e); }
+  return e;
+}
+function txt(parent, x, y, str, style, anchor){
+  const el = svgEl('text', {x:x, y:y}, parent);
+  if(anchor){ el.setAttribute('text-anchor', anchor); }
+  if(style){ el.setAttribute('style', style); }
+  el.textContent = str;
+  return el;
+}
+function units(s){
+  let u = 0;
+  for(const ch of s){ u += ch.codePointAt(0) > 255 ? 1 : 0.56; }
+  return u;
+}
+function wrap(text, maxUnits){
+  if(!text) return [];
+  const tokens = []; let buf = '';
+  for(const ch of text){
+    const cp = ch.codePointAt(0);
+    if(cp > 255){
+      if(buf){ tokens.push(buf); buf = ''; }
+      tokens.push(ch);
+    } else if(ch === ' '){
+      if(buf){ tokens.push(buf); buf = ''; }
+      tokens.push(' ');
+    } else { buf += ch; }
+  }
+  if(buf) tokens.push(buf);
+  const closers = '，。；、：）】》”！？·';
+  const lines = []; let line = ''; let u = 0;
+  for(let i = 0; i < tokens.length; i++){
+    const tk = tokens[i];
+    if(tk === ' ' && line === '') continue;
+    const tu = units(tk);
+    if(u + tu > maxUnits && line !== ''){
+      if(closers.indexOf(tk) !== -1){ line += tk; u += tu; continue; }
+      lines.push(line.replace(/\s+$/, ''));
+      line = ''; u = 0;
+      if(tk === ' ') continue;
+    }
+    line += tk; u += tu;
+  }
+  if(line.trim() !== '') lines.push(line.replace(/\s+$/, ''));
+  return lines;
+}
+function wrapAll(text, maxUnits){
+  const out = [];
+  String(text || '').split('\n').forEach(function(seg){
+    wrap(seg, maxUnits).forEach(function(l){ out.push(l); });
+  });
+  return out;
+}
+
+/* =========================================================
+   2. SVG 流程图渲染器
+   ========================================================= */
+function anchor(n, side){
+  if(side === 'l') return [n.x, n.y + n.h/2];
+  if(side === 'r') return [n.x + n.w, n.y + n.h/2];
+  if(side === 't') return [n.x + n.w/2, n.y];
+  return [n.x + n.w/2, n.y + n.h];
+}
+function roundPath(pts, r){
+  if(pts.length === 2){
+    return 'M ' + pts[0][0] + ' ' + pts[0][1] + ' L ' + pts[1][0] + ' ' + pts[1][1];
+  }
+  let d = 'M ' + pts[0][0] + ' ' + pts[0][1];
+  for(let i = 1; i < pts.length - 1; i++){
+    const p0 = pts[i-1], p1 = pts[i], p2 = pts[i+1];
+    const v1 = [p1[0]-p0[0], p1[1]-p0[1]], v2 = [p2[0]-p1[0], p2[1]-p1[1]];
+    const l1 = Math.hypot(v1[0], v1[1]), l2 = Math.hypot(v2[0], v2[1]);
+    if(l1 < 0.01 || l2 < 0.01) continue;
+    const rr = Math.min(r, l1/2, l2/2);
+    const ax = p1[0] - v1[0]/l1*rr, ay = p1[1] - v1[1]/l1*rr;
+    const bx = p1[0] + v2[0]/l2*rr, by = p1[1] + v2[1]/l2*rr;
+    d += ' L ' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' Q ' + p1[0] + ' ' + p1[1] + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1);
+  }
+  const last = pts[pts.length-1];
+  return d + ' L ' + last[0] + ' ' + last[1];
+}
+function midOfLongest(pts){
+  let a = pts[0], b = pts[1], bl = -1;
+  for(let i = 1; i < pts.length; i++){
+    const dx = pts[i][0]-pts[i-1][0], dy = pts[i][1]-pts[i-1][1];
+    const l = dx*dx + dy*dy;
+    if(l > bl){ bl = l; a = pts[i-1]; b = pts[i]; }
+  }
+  const horizontal = Math.abs(b[0]-a[0]) >= Math.abs(b[1]-a[1]);
+  return {x:(a[0]+b[0])/2, y:(a[1]+b[1])/2, horizontal:horizontal};
+}
+function drawTag(g, x, y, text, t){
+  const pw = units(text) * 9.9 + 16;
+  svgEl('rect', {x:x, y:y, width:pw, height:19, rx:6, fill:t.soft}, g);
+  txt(g, x+8, y+13.1, text, 'font-family:var(--sans);font-size:9.7px;font-weight:700;letter-spacing:.04em;fill:' + t.ink);
+}
+
+function drawNode(svg, n, uid){
+  const t = TONES[n.tone || 'neutral'], kind = n.kind || 'doc';
+  const x = n.x, y = n.y, w = n.w, h = n.h;
+  const g = svgEl('g', {class:'node', 'data-id':n.id, tabindex:'0', role:'button', 'aria-label':(n.name || n.t || '')}, svg);
+  const sh = 'url(#' + uid + '-sh)';
+
+  if(kind === 'ledger'){
+    svgEl('rect', {x:x, y:y, width:w, height:h, rx:n.rx||14, fill:'url(#' + uid + '-lg)', stroke:'rgba(255,255,255,.10)', 'stroke-width':1, filter:sh}, g);
+    let y0;
+    if(n.tag){
+      drawTag(g, x+14, y+10, n.tag, {soft:'rgba(244,205,140,.16)', ink:'#f3cd8b'});
+      y0 = y + 46;
+    } else y0 = y + 28;
+    const tl = wrap(n.t, (w-32)/16.2);
+    tl.forEach(function(ln, i){
+      txt(g, x+16, y0 + i*20, ln, 'font-family:var(--sans);font-size:16.2px;font-weight:700;fill:#ffffff');
+    });
+    let sy = y0 + (tl.length-1)*20 + 16.5;
+    wrapAll(n.s || '', (w-32)/11.1).forEach(function(ln, i){
+      if(sy + i*15.2 <= y + h - 7){
+        txt(g, x+16, sy + i*15.2, ln, 'font-family:var(--sans);font-size:11.1px;font-weight:400;fill:#b9c9de');
+      }
+    });
+    return g;
+  }
+
+  if(kind === 'ghost'){
+    svgEl('rect', {x:x, y:y, width:w, height:h, rx:n.rx||14, fill:'#ffffff', 'fill-opacity':0.88, stroke:t.solid, 'stroke-opacity':0.55, 'stroke-width':1.25, 'stroke-dasharray':'5 4'}, g);
+    let y0;
+    if(n.tag){
+      drawTag(g, x+14, y+10, n.tag, t);
+      y0 = y + 46;
+    } else y0 = y + 27;
+    const tl = wrap(n.t, (w-32)/14.8);
+    tl.forEach(function(ln, i){
+      txt(g, x+16, y0 + i*18.5, ln, 'font-family:var(--sans);font-size:14.8px;font-weight:700;fill:' + t.ink);
+    });
+    let sy = y0 + (tl.length-1)*18.5 + 16.5;
+    wrapAll(n.s || '', (w-32)/10.8).forEach(function(ln, i){
+      if(sy + i*14.8 <= y + h - 6){
+        txt(g, x+16, sy + i*14.8, ln, 'font-family:var(--sans);font-size:10.8px;font-weight:400;fill:#54667e');
+      }
+    });
+    return g;
+  }
+
+  if(kind === 'engine'){
+    svgEl('rect', {x:x, y:y, width:w, height:h, rx:n.rx||14, fill:t.soft, 'fill-opacity':0.92, stroke:t.solid, 'stroke-width':1.3, 'stroke-dasharray':'5 4', filter:sh}, g);
+    let y0, tx = x + 16;
+    if(n.step){
+      svgEl('circle', {cx:x+28, cy:y+26, r:12.5, fill:'#ffffff', stroke:t.solid, 'stroke-width':1.2}, g);
+      txt(g, x+28, y+30.2, String(n.step), 'font-family:var(--mono);font-size:12px;font-weight:700;fill:' + t.ink, 'middle');
+      tx = x + 49; y0 = y + 31;
+    } else if(n.tag){
+      drawTag(g, x+14, y+10, n.tag, t);
+      y0 = y + 49;
+    } else y0 = y + 27;
+    const fs = n.step ? 14 : (n.tag ? 14.5 : 13.4);
+    const lh = n.step ? 19 : (n.tag ? 19.5 : 17);
+    const tl = wrap(n.t, (w - (tx - x) - 16)/fs);
+    tl.forEach(function(ln, i){
+      txt(g, tx, y0 + i*lh, ln, 'font-family:var(--sans);font-size:' + fs + 'px;font-weight:700;fill:' + t.ink);
+    });
+    let sy = y0 + (tl.length-1)*lh + 17;
+    wrapAll(n.s || '', (w - (tx - x) - 16)/10.85).forEach(function(ln, i){
+      if(sy + i*15.2 <= y + h - 6){
+        txt(g, tx, sy + i*15.2, ln, 'font-family:var(--sans);font-size:10.85px;font-weight:400;fill:#4d5f78');
+      }
+    });
+    return g;
+  }
+
+  if(kind === 'panel'){
+    svgEl('rect', {x:x, y:y, width:w, height:h, rx:n.rx||14, fill:'#ffffff', 'fill-opacity':0.74, stroke:'#d8e2ee', 'stroke-width':1}, g);
+    let y0;
+    if(n.tag){
+      drawTag(g, x+13, y+10, n.tag, t);
+      y0 = y + 47;
+    } else y0 = y + 25;
+    const tl = wrap(n.t, (w-28)/13.2);
+    tl.forEach(function(ln, i){
+      txt(g, x+14, y0 + i*17, ln, 'font-family:var(--sans);font-size:13.2px;font-weight:700;fill:#1c334e');
+    });
+    let sy = y0 + (tl.length-1)*17 + 17.5;
+    wrapAll(n.s || '', (w-28)/10.8).forEach(function(ln, i){
+      if(sy + i*15 <= y + h - 7){
+        txt(g, x+14, sy + i*15, ln, 'font-family:var(--sans);font-size:10.8px;font-weight:400;fill:#566a82');
+      }
+    });
+    return g;
+  }
+
+  if(kind === 'note'){
+    svgEl('rect', {x:x, y:y, width:w, height:h, rx:12, fill:'#ffffff', 'fill-opacity':0.88, stroke:'#dbe4ef', 'stroke-width':1}, g);
+    txt(g, x+14, y+25, n.t, 'font-family:var(--sans);font-size:13.4px;font-weight:700;fill:#1e3653');
+    wrapAll(n.s || '', (w-28)/10.6).forEach(function(ln, i){
+      if(y + 43 + i*14.4 <= y + h - 6){
+        txt(g, x+14, y+43 + i*14.4, ln, 'font-family:var(--sans);font-size:10.6px;font-weight:400;fill:#61738a');
+      }
+    });
+    return g;
+  }
+
+  if(kind === 'mini'){
+    svgEl('rect', {x:x, y:y, width:w, height:h, rx:12, fill:'#ffffff', stroke:'#d3dce9', 'stroke-width':1.1, filter:sh}, g);
+    svgEl('rect', {x:x+1, y:y+11, width:4, height:h-22, rx:2, fill:t.solid}, g);
+    const tl = wrap(n.t, (w-30)/13.6);
+    tl.forEach(function(ln, i){
+      txt(g, x+16, y+25 + i*17, ln, 'font-family:var(--sans);font-size:13.6px;font-weight:700;fill:#11253f');
+    });
+    let sy = y + 25 + (tl.length-1)*17 + 17;
+    wrapAll(n.s || '', (w-30)/10.6).forEach(function(ln, i){
+      if(sy + i*14 <= y + h - 5){
+        txt(g, x+16, sy + i*14, ln, 'font-family:var(--sans);font-size:10.6px;font-weight:400;fill:#5d6f86');
+      }
+    });
+    return g;
+  }
+
+  /* 默认：doc 业务单据 */
+  svgEl('rect', {x:x, y:y, width:w, height:h, rx:n.rx||14, fill:'#ffffff', stroke:'#d3dce9', 'stroke-width':1.1, filter:sh}, g);
+  let y0;
+  if(n.tag){
+    drawTag(g, x+14, y+10, n.tag, t);
+    y0 = y + 49;
+  } else y0 = y + 27;
+  const tl = wrap(n.t, (w-32)/16.2);
+  tl.forEach(function(ln, i){
+    txt(g, x+16, y0 + i*20, ln, 'font-family:var(--sans);font-size:16.2px;font-weight:700;fill:#11253f');
+  });
+  let sy = y0 + (tl.length-1)*20 + 17.5;
+  wrapAll(n.s || '', (w-32)/11.2).forEach(function(ln, i){
+    if(sy + i*15.6 <= y + h - 6){
+      txt(g, x+16, sy + i*15.6, ln, 'font-family:var(--sans);font-size:11.2px;font-weight:400;fill:#5d6f86');
+    }
+  });
+  return g;
+}
+
+function buildChart(container, spec, uid){
+  const svg = svgEl('svg', {
+    viewBox:'0 0 ' + spec.w + ' ' + spec.h,
+    class:'flow', preserveAspectRatio:'xMidYMid meet', role:'img',
+    'aria-label':spec.aria || 'ERPNext 流程图'
+  });
+  const defs = svgEl('defs', {}, svg);
+  const f = svgEl('filter', {id:uid+'-sh', x:'-20%', y:'-25%', width:'140%', height:'160%'}, defs);
+  svgEl('feDropShadow', {dx:0, dy:2.2, stdDeviation:2.8, 'flood-color':'#0f2138', 'flood-opacity':0.10}, f);
+  const lg = svgEl('linearGradient', {id:uid+'-lg', x1:'0', y1:'0', x2:'1', y2:'1'}, defs);
+  svgEl('stop', {offset:'0%', 'stop-color':'#142e53'}, lg);
+  svgEl('stop', {offset:'100%', 'stop-color':'#0b1c34'}, lg);
+  Object.keys(TONES).forEach(function(k){
+    const m = svgEl('marker', {id:uid+'-ah-'+k, viewBox:'0 0 10 10', refX:8.8, refY:5, markerWidth:8.5, markerHeight:8.5, orient:'auto-start-reverse', markerUnits:'userSpaceOnUse'}, defs);
+    svgEl('path', {d:'M0.6 1 L9.6 5 L0.6 9 Z', fill:TONES[k].solid}, m);
+  });
+
+  /* 泳道 */
+  (spec.lanes || []).forEach(function(l){
+    const t = TONES[l.tone || 'neutral'];
+    svgEl('rect', {x:l.x, y:l.y, width:l.w, height:l.h, rx:18, fill:t.soft, 'fill-opacity':(l.tone === 'ledger' ? 0.62 : 0.40), stroke:t.solid, 'stroke-opacity':0.24, 'stroke-width':1}, svg);
+    const pw = units(l.label) * 9.9 + 24;
+    svgEl('rect', {x:l.x+16, y:l.y-11, width:pw, height:22, rx:11, fill:t.solid}, svg);
+    txt(svg, l.x+16+pw/2, l.y+3.8, l.label, 'font-family:var(--sans);font-size:10.1px;font-weight:700;letter-spacing:.03em;fill:#ffffff', 'middle');
+  });
+
+  /* 节点映射 */
+  const nodeMap = {};
+  spec.nodes.forEach(function(n){ nodeMap[n.id] = n; });
+
+  /* 层间 / 泳道间连接线：纵向 {x,y1,y2} 或 横向 {x1,x2,y} */
+  (spec.links || []).forEach(function(l){
+    const tk = l.tone || 'engine', t = TONES[tk];
+    let d;
+    if(l.x2 !== undefined){ d = 'M ' + (l.x1+1) + ' ' + l.y + ' L ' + (l.x2-1) + ' ' + l.y; }
+    else { d = 'M ' + l.x + ' ' + (l.y1+2) + ' L ' + l.x + ' ' + (l.y2-1); }
+    svgEl('path', {d:d, fill:'none', stroke:t.solid, 'stroke-width':1.7, 'stroke-linecap':'round', 'marker-end':'url(#' + uid + '-ah-' + tk + ')'}, svg);
+  });
+
+  /* 边 */
+  const labels = [];
+  (spec.edges || []).forEach(function(e){
+    const a = nodeMap[e.from], b = nodeMap[e.to];
+    if(!a || !b) return;
+    let pts = [anchor(a, e.exit || 'r')];
+    if(e.via){ e.via.forEach(function(p){ pts.push(p); }); }
+    pts.push(anchor(b, e.enter || 'l'));
+    pts = pts.filter(function(p, i){ return i === 0 || Math.hypot(p[0]-pts[i-1][0], p[1]-pts[i-1][1]) > 0.01; });
+    const tk = e.tone || 'engine', t = TONES[tk];
+    const path = svgEl('path', {
+      d:roundPath(pts, e.radius === undefined ? 12 : e.radius),
+      fill:'none', stroke:t.solid, 'stroke-width':e.w || 1.7,
+      'stroke-linecap':'round', 'stroke-linejoin':'round',
+      'marker-end':'url(#' + uid + '-ah-' + tk + ')', opacity:e.opacity || 0.95
+    }, svg);
+    if(e.dash) path.setAttribute('stroke-dasharray', e.dash);
+    if(e.label){ labels.push({e:e, pts:pts}); }
+  });
+
+  /* 节点 */
+  spec.nodes.forEach(function(n){ drawNode(svg, n, uid); });
+
+  /* 边标签（后画，避免被节点遮住） */
+  labels.forEach(function(item){
+    const e = item.e, t = TONES[e.tone || 'engine'];
+    let x, y, am;
+    if(e.lp){ x = e.lp[0]; y = e.lp[1]; am = e.la || 'middle'; }
+    else {
+      const m = midOfLongest(item.pts);
+      x = m.horizontal ? m.x : m.x + 8;
+      y = m.horizontal ? m.y - 7 : m.y + 3.5;
+      am = m.horizontal ? 'middle' : 'start';
+    }
+    const lb = txt(svg, x, y, e.label, 'font-family:var(--sans);font-size:10.1px;font-weight:700;fill:' + t.ink + ';paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;pointer-events:none', am);
+    lb.setAttribute('class', 'edge-label');
+  });
+
+  container.appendChild(svg);
+}
+
+/* =========================================================
+   3. 各视图流程图数据（均对照源码整理）
+   ========================================================= */
+const CHARTS = {};
+
+/* ---------- 01 全景 ---------- */
+CHARTS.overview = {
+  w:1200, h:756, default:'ov-so',
+  aria:'ERPNext 全景流程图：销售、采购、制造三条主线汇入控制器与三本台账',
+  lanes:[
+    {x:12, y:14,  w:1176, h:114, tone:'selling', label:'销售 · Quote to Cash'},
+    {x:12, y:142, w:1176, h:114, tone:'buying',  label:'采购 · Procure to Pay'},
+    {x:12, y:270, w:1176, h:114, tone:'mfg',     label:'制造 · Plan to Produce'},
+    {x:12, y:402, w:1176, h:100, tone:'engine',  label:'控制器 · Controllers（提交 on_submit 时触发）'},
+    {x:12, y:522, w:1176, h:108, tone:'ledger',  label:'核心台账 · Ledgers（只追加，不修改）'},
+    {x:12, y:648, w:1176, h:100, tone:'neutral', label:'报表与分析 · Reports（从台账汇总）'}
+  ],
+  nodes:[
+    /* 销售 */
+    {id:'ov-quote', kind:'doc', tone:'selling', x:40, y:33, w:196, h:84, tag:'销售单据', t:'Quotation', s:'报价单 · 可选起点', name:'Quotation 报价单',
+      detail:{kind:'销售单据 · selling/doctype/quotation', desc:'可选起点：给客户的报价。提交后可通过 mapper 转为销售订单，也可直接开票或生成修订版本；不写任何台账。', path:'erpnext/selling/doctype/quotation/mapper.py', actions:['make_sales_order() 下推销售订单','make_sales_invoice() 直接开票','validate_quotation_expiry() 校验有效期'], writes:[]}},
+    {id:'ov-so', kind:'doc', tone:'selling', x:268, y:33, w:196, h:84, tag:'销售单据', t:'Sales Order', s:'销售订单 · 承诺 / 预留', name:'Sales Order 销售订单',
+      detail:{kind:'销售单据 · selling/doctype/sales_order', desc:'客户订单，是对客户的承诺：锁定价格、数量与交期。提交时不写库存或会计台账，只做信用额度、审批授权与项目/Blanket Order 回写，并按需预留库存。', path:'erpnext/selling/doctype/sales_order/sales_order.py\nerpnext/selling/doctype/sales_order/mapper.py', actions:['on_submit(): check_credit_limit()、update_reserved_qty()','reserve_stock 开启时创建 Stock Reservation Entry','mapper.make_delivery_note() / make_sales_invoice() 下推后续单据'], writes:['Stock Reservation Entry（可选）']}},
+    {id:'ov-dn', kind:'doc', tone:'stock', x:496, y:33, w:196, h:84, tag:'库存单据', t:'Delivery Note', s:'交货单 · 出库并结转成本', name:'Delivery Note 交货单',
+      detail:{kind:'库存单据 · stock/doctype/delivery_note', desc:'发货出库：按已交数量扣减库存，并按当前估值结转成本。on_submit 先回写销售订单的交货进度，再写库存台账，最后写成本分录。', path:'erpnext/stock/doctype/delivery_note/delivery_note.py', actions:['update_prevdoc_status() 回写 SO delivered_qty','update_billing_status() 更新开票状态','update_stock_ledger() → make_sl_entries()','make_gl_entries()：借 成本/费用，贷 库存','repost_future_sle_and_gle() 重算后续流水'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'ov-si', kind:'doc', tone:'accounts', x:724, y:33, w:196, h:84, tag:'会计单据', t:'Sales Invoice', s:'销售发票 · 收入与应收', name:'Sales Invoice 销售发票',
+      detail:{kind:'会计单据 · accounts/doctype/sales_invoice', desc:'确认收入与应收账款。提交时除写 GL 外，还会更新往来台账，并把交货单/销售订单标记为已开票；勾选 Update Stock（如 POS）时同时扣库存。', path:'erpnext/accounts/doctype/sales_invoice/sales_invoice.py', actions:['make_gl_entries()：借 Debtors / 贷 Income + Tax','update_billing_status_in_dn() 回写已开票金额','update_stock=1 时同样写 SLE'], writes:['GL Entry','Payment Ledger Entry','Stock Ledger Entry（可选）']}},
+    {id:'ov-pe', kind:'doc', tone:'accounts', x:952, y:33, w:196, h:84, tag:'会计单据', t:'Payment Entry', s:'收款单 · 核销应收', name:'Payment Entry 收款单',
+      detail:{kind:'会计单据 · accounts/doctype/payment_entry', desc:'收款与核销：按 against_voucher 冲销发票未收金额；差额写入汇兑损益或 Write Off。可由发票生成（get_payment_entry），也可独立录入。', path:'erpnext/accounts/doctype/payment_entry/payment_entry.py', actions:['make_gl_entries()：借 银行/现金，贷 Debtors','update_outstanding_amounts() 更新发票未收金额','update_payment_requests() 更新付款申请','set_status()：Paid / Partly Paid'], writes:['GL Entry','Payment Ledger Entry','Advance Payment Ledger Entry（预收预付）']}},
+    /* 采购 */
+    {id:'ov-mr', kind:'doc', tone:'stock', x:40, y:161, w:196, h:84, tag:'库存单据', t:'Material Request', s:'物料申请 · 需求起点', name:'Material Request 物料申请',
+      detail:{kind:'库存单据 · stock/doctype/material_request', desc:'物料需求的统一入口：按类型分流到采购、调拨、生产或委外；目标单据提交后会回写各明细行的 ordered_qty / received_qty / per_ordered。', path:'erpnext/stock/doctype/material_request/mapper.py', actions:['采购类 → make_purchase_order()','生产类 → Work Order','调拨 / 领料类 → make_stock_entry()'], writes:[]}},
+    {id:'ov-po', kind:'doc', tone:'buying', x:268, y:161, w:196, h:84, tag:'采购单据', t:'Purchase Order', s:'采购订单 · 对供应商承诺', name:'Purchase Order 采购订单',
+      detail:{kind:'采购单据 · buying/doctype/purchase_order', desc:'对供应商的采购承诺。提交时做预算校验、审批授权，并回写物料申请的 ordered_qty 与询价状态；委外采购单会自动创建 Subcontracting Order。', path:'erpnext/buying/doctype/purchase_order/purchase_order.py', actions:['validate_budget() 预算校验','update_requested_qty() / update_ordered_qty()','mapper.make_purchase_receipt() / make_purchase_invoice()'], writes:['Stock Reservation Entry（可选）']}},
+    {id:'ov-pr', kind:'doc', tone:'stock', x:496, y:161, w:196, h:84, tag:'库存单据', t:'Purchase Receipt', s:'采购收货 · 入库并暂估应付', name:'Purchase Receipt 采购收货单',
+      detail:{kind:'库存单据 · stock/doctype/purchase_receipt', desc:'采购入库：按收货时点把数量与估值写入库存台账；永续盘存下，尚未收到发票的部分贷记暂估应付（Stock Received But Not Billed）。', path:'erpnext/stock/doctype/purchase_receipt/purchase_receipt.py', actions:['update_stock_ledger() 写入库 SLE','make_gl_entries()：借 库存/费用，贷 Stock Received But Not Billed','可被 Landed Cost Voucher 调整成本'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'ov-pi', kind:'doc', tone:'accounts', x:724, y:161, w:196, h:84, tag:'会计单据', t:'Purchase Invoice', s:'采购发票 · 应付与进项税', name:'Purchase Invoice 采购发票',
+      detail:{kind:'会计单据 · accounts/doctype/purchase_invoice', desc:'确认应付账款与进项税：把已入库的暂估应付转正；若不基于收货单（先票后货），则直接借记库存或费用。', path:'erpnext/accounts/doctype/purchase_invoice/purchase_invoice.py', actions:['make_gl_entries()：借 暂估应付 / 库存 / 费用 + 进项税，贷 Creditors','回写 Purchase Receipt 的 per_billed','update_stock=1 时同时入库'], writes:['GL Entry','Payment Ledger Entry','Stock Ledger Entry（可选）']}},
+    {id:'ov-pay', kind:'doc', tone:'accounts', x:952, y:161, w:196, h:84, tag:'会计单据', t:'Payment Entry', s:'付款单 · 核销应付', name:'Payment Entry 付款单',
+      detail:{kind:'会计单据 · accounts/doctype/payment_entry', desc:'付款给供应商并核销应付账款：按 against_voucher 冲减应付余额，差额走汇兑损益或 Write Off。', path:'erpnext/accounts/doctype/payment_entry/payment_entry.py', actions:['get_payment_entry() 从发票生成','make_gl_entries()：借 Creditors，贷 银行/现金','update_outstanding_amounts()'], writes:['GL Entry','Payment Ledger Entry']}},
+    /* 制造 */
+    {id:'ov-bom', kind:'doc', tone:'mfg', x:40, y:289, w:196, h:84, tag:'制造主数据', t:'BOM', s:'物料清单 · 配方与成本', name:'BOM 物料清单',
+      detail:{kind:'制造主数据 · manufacturing/doctype/bom', desc:'物料清单：记录成品所需的原材料、工序、工时与损耗；支持多级 BOM、版本与有效期，用于成本估算与生产展开。', path:'erpnext/manufacturing/doctype/bom/bom.py', actions:['按 BOM 展开多级物料需求','BOM Costing 估算成本','版本与有效期校验'], writes:[]}},
+    {id:'ov-pp', kind:'doc', tone:'mfg', x:268, y:289, w:196, h:84, tag:'计划单据', t:'Production Plan', s:'生产计划 · 汇总需求', name:'Production Plan 生产计划',
+      detail:{kind:'计划单据 · manufacturing/doctype/production_plan', desc:'把销售订单、物料申请与预测汇总成生产计划：按 BOM 展开计算净需求，提交后生成 Work Order（自制）与 Material Request（采购/调拨）。', path:'erpnext/manufacturing/doctype/production_plan/production_plan.py', actions:['make_work_order()','make_material_request()','make_work_order_for_subassembly_items() / make_subcontracted_purchase_order()'], writes:[]}},
+    {id:'ov-wo', kind:'doc', tone:'mfg', x:496, y:289, w:196, h:84, tag:'制造单据', t:'Work Order', s:'工单 · 排产 / 领料 / 报工', name:'Work Order 工单',
+      detail:{kind:'制造单据 · manufacturing/doctype/work_order', desc:'工单表示“生产某成品 N 件”。on_submit 校验仓库、回写销售订单已计划量与物料申请进度，并按工序创建 Job Card；可预留原材料。', path:'erpnext/manufacturing/doctype/work_order/work_order.py', actions:['create_job_card_from_wo() 生成作业卡','update_planned_qty() / update_ordered_qty()','mapper.make_stock_entry() 下推领料 / 成品入库单','状态：Not Started → In Process → Completed / Closed'], writes:['Stock Reservation Entry（可选）']}},
+    {id:'ov-se-mtm', kind:'doc', tone:'stock', x:724, y:289, w:196, h:84, tag:'库存单据', t:'Stock Entry', s:'领料 · 原料 → WIP 仓', name:'Stock Entry · Material Transfer for Manufacture',
+      detail:{kind:'库存单据 · stock/doctype/stock_entry', desc:'领料：purpose = Material Transfer for Manufacture，把原材料从来源仓转入 WIP（Work In Progress）仓，写库存流水；成本随物料进入在制品。', path:'erpnext/stock/doctype/stock_entry/stock_entry.py', actions:['update_stock_ledger() 写转移 SLE','make_gl_entries() 通常不产生损益','可由 Work Order 的 mapper.make_stock_entry() 下推'], writes:['Stock Ledger Entry']}},
+    {id:'ov-se-mfg', kind:'doc', tone:'stock', x:952, y:289, w:196, h:84, tag:'库存单据', t:'Stock Entry', s:'成品入库 · 消耗原料 + 产出', name:'Stock Entry · Manufacture',
+      detail:{kind:'库存单据 · stock/doctype/stock_entry', desc:'成品入库：purpose = Manufacture，消耗原材料/WIP 并产出成品（及副产品），物料成本 + 作业成本形成成品估值，写 SLE 与 GL。', path:'erpnext/stock/doctype/stock_entry/stock_entry.py', actions:['消耗原料 + 产出成品，生成多条 SLE','make_gl_entries() 结转 WIP / 库存','支持 Backflush 按 BOM 自动扣料','make_stock_reserve_for_wip_and_fg() 预留成品'], writes:['Stock Ledger Entry','GL Entry']}},
+    /* 控制器 */
+    {id:'ov-ctrl-1', kind:'engine', tone:'engine', x:40, y:420, w:196, h:64, t:'validate()', s:'保存前校验', name:'validate() 通用校验',
+      detail:{kind:'控制器 · 校验阶段', desc:'保存/提交前的通用校验：必填、会计期间、公司限制、维度、数量容差等；各单据 controller 的 validate() 在此基础上叠加自己的规则。', path:'erpnext/controllers/accounts_controller.py → validate()\nerpnext/controllers/stock_controller.py → validate()', actions:['validate_date_with_fiscal_year() 日期与会计年度','validate_company() 公司一致性','hooks.py doc_events 给所有单据挂全局 validate'], writes:[]}},
+    {id:'ov-ctrl-2', kind:'engine', tone:'engine', x:268, y:420, w:196, h:64, t:'on_submit()', s:'提交钩子', name:'on_submit() 提交钩子',
+      detail:{kind:'控制器 · 提交阶段', desc:'Frappe Document 生命周期钩子：docstatus 从 0 变为 1 时调用。单据控制器在此刻回写源单、写台账，并触发后续重算。', path:'erpnext/stock/doctype/delivery_note/delivery_note.py → on_submit()', actions:['先 update_prevdoc_status() 回写源单','再 update_stock_ledger() 写库存','最后 make_gl_entries() 与 repost_future_sle_and_gle()'], writes:[]}},
+    {id:'ov-ctrl-3', kind:'engine', tone:'engine', x:496, y:420, w:196, h:64, t:'update_stock_ledger()', s:'库存引擎', name:'update_stock_ledger() 库存记帐',
+      detail:{kind:'控制器 · StockController', desc:'库存引擎：根据单据明细组装 SLE，调用 make_sl_entries() 追加库存流水，并维护估值与 Bin。', path:'erpnext/controllers/stock_controller.py → make_sl_entries() / get_sl_entries()', actions:['写入 actual_qty、valuation_rate、stock_value_difference','维护 qty_after_transaction 结存','按 Stock Settings 检查负库存策略'], writes:['Stock Ledger Entry']}},
+    {id:'ov-ctrl-4', kind:'engine', tone:'engine', x:724, y:420, w:196, h:64, t:'make_gl_entries()', s:'会计分录', name:'make_gl_entries() 会计记帐',
+      detail:{kind:'控制器 · AccountsController', desc:'会计引擎：按单据类型生成借贷分录字典，校验借贷平衡后批量写入 GL Entry。', path:'erpnext/controllers/accounts_controller.py → get_gl_dict() / make_gl_entries()', actions:['组装 account / party / debit / credit / cost_center','批量插入 GL Entry','取消时写反向分录或标记 is_cancelled'], writes:['GL Entry']}},
+    {id:'ov-ctrl-5', kind:'engine', tone:'engine', x:952, y:420, w:196, h:64, t:'repost_future_sle()', s:'后续重算', name:'repost_future_sle_and_gle() 后续重算',
+      detail:{kind:'机制 · Repost Item Valuation', desc:'倒填/改价保护：当新流水插入到已有流水之前，入队 Repost Item Valuation 重算后续 SLE 与 GL，保证结存与估值一致。', path:'erpnext/stock/doctype/repost_item_valuation', actions:['入队重算后续库存流水','同步重算相关总账分录','由 scheduler / 后台任务异步执行'], writes:['Stock Ledger Entry（重算）','GL Entry（重算）']}},
+    /* 台账 */
+    {id:'ov-sle', kind:'ledger', tone:'ledger', x:40, y:541, w:356, h:74, tag:'台账 · SLE', t:'Stock Ledger Entry', s:'库存台账 · 数量 / 估值 / 结存', name:'Stock Ledger Entry 库存台账',
+      detail:{kind:'台账 · stock/doctype/stock_ledger_entry', desc:'库存流水：每笔出入库一行，记录数量、估值、结存数量与库存价值。只追加；取消通过 is_cancelled 与反向流水体现。', path:'erpnext/stock/doctype/stock_ledger_entry', actions:['关键字段：actual_qty / valuation_rate / qty_after_transaction / stock_value_difference','顺序由 posting_date + posting_time 决定','被 Bin、库存报表与 Repost 使用'], writes:['Stock Ledger Entry']}},
+    {id:'ov-ple', kind:'ledger', tone:'ledger', x:422, y:541, w:356, h:74, tag:'台账 · PLE', t:'Payment Ledger Entry', s:'往来台账 · 应收 / 应付 / 核销', name:'Payment Ledger Entry 往来台账',
+      detail:{kind:'台账 · accounts/doctype/payment_ledger_entry', desc:'往来台账：跟踪每张发票与收付款的应收/应付余额与核销关系（against_voucher_no），支撑账龄分析与对账单。', path:'erpnext/accounts/doctype/payment_ledger_entry', actions:['关键字段：party / amount / against_voucher_no / delinked','发票记正数，收付款核销记负数','应收应付报表与账龄基于它'], writes:['Payment Ledger Entry']}},
+    {id:'ov-gl', kind:'ledger', tone:'ledger', x:804, y:541, w:356, h:74, tag:'台账 · GL', t:'GL Entry', s:'总账分录 · 借贷复式记账', name:'GL Entry 总账分录',
+      detail:{kind:'台账 · accounts/doctype/gl_entry', desc:'总账分录：复式记账的最小单位，每行一个科目借方或贷方；可按 voucher_type + voucher_no 追溯到源单据。', path:'erpnext/accounts/doctype/gl_entry', actions:['关键字段：account / debit / credit / against_voucher / is_cancelled','取消：is_cancelled=1 或追加反向分录','所有财务报表从 GL Entry 汇总'], writes:['GL Entry']}},
+    /* 报表 */
+    {id:'ov-rep-1', kind:'note', tone:'neutral', x:38, y:666, w:272, h:68, t:'财务报表', s:'资产负债表 · 利润表 · 现金流量表 · 试算平衡 · 总账', name:'财务报表（读 GL Entry）',
+      detail:{kind:'报表 · accounts/report', desc:'资产负债表、利润表、现金流量表、试算平衡、总账等全部从 GL Entry 汇总生成。', path:'erpnext/accounts/report/balance_sheet · profit_and_loss_statement · cash_flow · trial_balance · general_ledger', actions:['按 fiscal_year / period 过滤 GL Entry','汇总 account 余额与明细'], writes:[]}},
+    {id:'ov-rep-2', kind:'note', tone:'neutral', x:324, y:666, w:272, h:68, t:'往来与账龄', s:'应收 / 应付账龄、客户与供应商对账单、付款台账', name:'往来与账龄（读 PLE）',
+      detail:{kind:'报表 · accounts/report', desc:'应收/应付账龄、客户与供应商对账单、付款台账，用来回答“谁欠我多少、我欠谁多少、什么时候到期”。', path:'erpnext/accounts/report/accounts_receivable · accounts_payable · accounts_receivable_summary', actions:['按 party 与 due_date 汇总未收未付','基于 Payment Ledger Entry'], writes:[]}},
+    {id:'ov-rep-3', kind:'note', tone:'neutral', x:610, y:666, w:272, h:68, t:'库存报表', s:'库存流水、库存账龄、存货估值、库存余额', name:'库存报表（读 SLE）',
+      detail:{kind:'报表 · stock/report', desc:'库存流水、库存账龄、存货估值、库存余额等都来自 Stock Ledger Entry 与 Bin，而不是总账。', path:'erpnext/stock/report/', actions:['按 item / warehouse 汇总 actual_qty 与 stock_value','估值报表按 SLE 重算'], writes:[]}},
+    {id:'ov-rep-4', kind:'note', tone:'neutral', x:896, y:666, w:272, h:68, t:'经营看板', s:'销售 / 采购 / 利润分析、Dashboard 与 Number Card', name:'经营看板（Dashboard）',
+      detail:{kind:'看板 · dashboard', desc:'各模块的 Dashboard、Number Card 与 Dashboard Chart 负责运营层的实时概览，底层查询业务单据与台账。', path:'erpnext/*/dashboard · number_card · dashboard_chart', actions:['Selling / Buying / Stock / Accounts Dashboard','Number Card 统计待办与金额','Dashboard Chart 趋势图'], writes:[]}}
+  ],
+  edges:[
+    {from:'ov-quote', to:'ov-so', exit:'r', enter:'l', tone:'selling'},
+    {from:'ov-so', to:'ov-dn', exit:'r', enter:'l', tone:'selling'},
+    {from:'ov-dn', to:'ov-si', exit:'r', enter:'l', tone:'selling'},
+    {from:'ov-si', to:'ov-pe', exit:'r', enter:'l', tone:'selling'},
+    {from:'ov-mr', to:'ov-po', exit:'r', enter:'l', tone:'buying'},
+    {from:'ov-po', to:'ov-pr', exit:'r', enter:'l', tone:'buying'},
+    {from:'ov-pr', to:'ov-pi', exit:'r', enter:'l', tone:'buying'},
+    {from:'ov-pi', to:'ov-pay', exit:'r', enter:'l', tone:'buying'},
+    {from:'ov-bom', to:'ov-pp', exit:'r', enter:'l', tone:'mfg'},
+    {from:'ov-pp', to:'ov-wo', exit:'r', enter:'l', tone:'mfg'},
+    {from:'ov-wo', to:'ov-se-mtm', exit:'r', enter:'l', tone:'mfg'},
+    {from:'ov-se-mtm', to:'ov-se-mfg', exit:'r', enter:'l', tone:'stock'},
+    {from:'ov-ctrl-1', to:'ov-ctrl-2', exit:'r', enter:'l', tone:'engine'},
+    {from:'ov-ctrl-2', to:'ov-ctrl-3', exit:'r', enter:'l', tone:'engine'},
+    {from:'ov-ctrl-3', to:'ov-ctrl-4', exit:'r', enter:'l', tone:'engine'},
+    {from:'ov-ctrl-4', to:'ov-ctrl-5', exit:'r', enter:'l', tone:'engine'}
+  ]
+};
+
+/* ---------- 02 销售 O2C ---------- */
+CHARTS.sales = {
+  w:1200, h:614, default:'s-dn',
+  aria:'销售到收款流程图：Quotation 到 Payment Entry 及提交写入',
+  lanes:[
+    {x:12, y:16,  w:1176, h:182, tone:'selling', label:'销售主流程 · Quote to Cash'},
+    {x:12, y:230, w:1176, h:178, tone:'neutral', label:'提交 on_submit() 时：写入什么 / 改变什么'},
+    {x:12, y:444, w:1176, h:156, tone:'engine',  label:'共用机制 · 校验 / 状态回写 / 取消重算'}
+  ],
+  nodes:[
+    {id:'s-quote', kind:'doc', tone:'selling', x:24, y:58, w:196, h:100, tag:'销售单据', t:'Quotation', s:'报价单 · 可选起点；提交后可转订单或直接开票', name:'Quotation 报价单',
+      detail:{kind:'销售单据 · selling/doctype/quotation', desc:'给客户的报价。提交后提供按钮下推 Sales Order 或 Sales Invoice，也可以创建修订版本；只有报价本身不产生任何库存或会计影响。', path:'erpnext/selling/doctype/quotation/quotation.py\nerpnext/selling/doctype/quotation/mapper.py', actions:['make_sales_order() 生成销售订单','make_sales_invoice() 直接生成销售发票','make_revision() 生成修订版','validate_quotation_expiry() 校验报价有效期'], writes:[]}},
+    {id:'s-so', kind:'doc', tone:'selling', x:259, y:58, w:196, h:100, tag:'销售单据', t:'Sales Order', s:'确认订单 · 承诺价格、数量、交期', name:'Sales Order 销售订单',
+      detail:{kind:'销售单据 · selling/doctype/sales_order', desc:'客户订单，是“对客户的承诺”。提交时检查信用额度与审批授权，回写项目与 Blanket Order；若开启 reserve_stock，会创建库存预留。本身不写库存台账与会计台账。', path:'erpnext/selling/doctype/sales_order/sales_order.py\nerpnext/selling/doctype/sales_order/mapper.py', actions:['on_submit(): check_credit_limit()、update_reserved_qty()','SalesOrderStockReservation.create_stock_reservation_entries()（可选）','下推 Delivery Note / Sales Invoice / Material Request / Work Order','状态：To Deliver and Bill → To Bill → Completed'], writes:['Stock Reservation Entry（可选）']}},
+    {id:'s-dn', kind:'doc', tone:'stock', x:494, y:58, w:196, h:100, tag:'库存单据', t:'Delivery Note', s:'由 SO 下推 · make_delivery_note() · 出库', name:'Delivery Note 交货单',
+      detail:{kind:'库存单据 · stock/doctype/delivery_note', desc:'发货出库：扣减库存并按当前估值结转成本。on_submit 先回写销售订单的已交数量与开票状态，再写库存台账，最后写成本分录并触发后续重算。', path:'erpnext/stock/doctype/delivery_note/delivery_note.py\nerpnext/selling/doctype/sales_order/mapper.py → make_delivery_note()', actions:['update_prevdoc_status() 回写 SO delivered_qty','update_billing_status() 更新开票状态','update_stock_ledger() → make_sl_entries()','make_gl_entries()：借 成本/费用，贷 库存商品','repost_future_sle_and_gle() 重算后续 SLE / GL'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'s-si', kind:'doc', tone:'accounts', x:729, y:58, w:196, h:100, tag:'会计单据', t:'Sales Invoice', s:'由 DN / SO 下推 · 确认收入与应收', name:'Sales Invoice 销售发票',
+      detail:{kind:'会计单据 · accounts/doctype/sales_invoice', desc:'确认收入与应收账款：借 Debtors、贷 Income 与销项税，同时按客户写入往来台账并把交货单标记为已开票；勾选 Update Stock（如 POS）时还会同时写 SLE。', path:'erpnext/accounts/doctype/sales_invoice/sales_invoice.py\nerpnext/stock/doctype/delivery_note/mapper.py → make_sales_invoice()', actions:['make_gl_entries()：收入、税、应收','update_billing_status_in_dn() 回写 DN per_billed','update_prevdoc_status() 回写 SO billed_qty','update_stock=1 时写 SLE 并结转成本'], writes:['GL Entry','Payment Ledger Entry','Stock Ledger Entry（可选）']}},
+    {id:'s-pe', kind:'doc', tone:'accounts', x:964, y:58, w:196, h:100, tag:'会计单据', t:'Payment Entry', s:'get_payment_entry() · 收款并核销应收', name:'Payment Entry 收款单',
+      detail:{kind:'会计单据 · accounts/doctype/payment_entry', desc:'收款与核销：按 against_voucher 冲销发票未收金额，差额写入汇兑损益或 Write Off；支持一张收款核销多张发票。', path:'erpnext/accounts/doctype/payment_entry/payment_entry.py → get_payment_entry()', actions:['make_gl_entries()：借 银行/现金，贷 Debtors','update_outstanding_amounts() 更新发票未收金额','update_payment_requests() / update_payment_schedule()','set_status()：Paid / Partly Paid','预收 → Advance Payment Ledger Entry'], writes:['GL Entry','Payment Ledger Entry','Advance Payment Ledger Entry']}},
+    /* 提交后的写入 / 动作卡片 */
+    {id:'s-c1', kind:'engine', tone:'engine', x:24, y:252, w:196, h:146, tag:'报价单', t:'Draft → Submitted', s:'不写库存 / 会计台账\n可下推 Sales Order / Invoice\n校验报价有效期', name:'Quotation 提交后',
+      detail:{kind:'提交动作 · Quotation', desc:'报价单提交只改变自身状态并允许下推，不产生任何台账。', path:'erpnext/selling/doctype/quotation/quotation.py', actions:['validate_quotation_expiry() 仍在有效期内才可转单','make_sales_order() 生成订单草稿'], writes:[]}},
+    {id:'s-c2', kind:'engine', tone:'engine', x:259, y:252, w:196, h:146, tag:'销售订单 · on_submit()', t:'回写与预留', s:'check_credit_limit()\nupdate_reserved_qty()\nAuthorization Control 审批\nreserve_stock → 预留 SRE\n不写库存 / 会计台账', name:'Sales Order on_submit()',
+      detail:{kind:'提交动作 · Sales Order', desc:'销售订单提交的核心是“承诺与占用”：校验信用与审批，回写商机/项目等关联单据，并按需为库存预留。', path:'erpnext/selling/doctype/sales_order/sales_order.py → on_submit()', actions:['check_credit_limit()：客户信用额度','update_reserved_qty()：更新已预留数量','update_blanket_order() / update_project()','reserve_stock 时创建 Stock Reservation Entry'], writes:['Stock Reservation Entry（可选）']}},
+    {id:'s-c3', kind:'ledger', tone:'ledger', x:494, y:252, w:196, h:146, tag:'交货单 · 写入台账', t:'出库与成本', s:'SLE：actual_qty 为负\nGL：借 成本 / 费用\n　　贷 库存商品\nrepost_future_sle_and_gle()', name:'Delivery Note 写入台账',
+      detail:{kind:'台账写入 · Delivery Note', desc:'交货单是销售链中第一个真正改变库存与成本的地方：SLE 记录出库数量与估值，GL 结转销售成本；若开启永续盘存才生成对应分录。', path:'erpnext/stock/doctype/delivery_note/delivery_note.py', actions:['update_stock_ledger() → SLE（负数量）','make_gl_entries()：借 成本/费用，贷 库存商品','repost_future_sle_and_gle() 重算后续'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'s-c4', kind:'ledger', tone:'ledger', x:729, y:252, w:196, h:146, tag:'销售发票 · 写入台账', t:'收入与应收', s:'GL：借 应收账款 Debtors\n　　贷 收入 + 销项税\nPLE：应收 + 总额\nupdate_billing_status_in_dn()', name:'Sales Invoice 写入台账',
+      detail:{kind:'台账写入 · Sales Invoice', desc:'销售发票确认收入与应收：借方是客户应收，贷方是收入与销项税；往来台账同步记录应收余额，便于后续收款核销与账龄分析。', path:'erpnext/accounts/doctype/sales_invoice/sales_invoice.py', actions:['make_gl_entries() 写入借贷分录','更新 Payment Ledger 应收','回写 DN / SO 已开票金额与状态'], writes:['GL Entry','Payment Ledger Entry']}},
+    {id:'s-c5', kind:'ledger', tone:'ledger', x:964, y:252, w:196, h:146, tag:'收款单 · 写入台账', t:'收款与核销', s:'GL：借 银行 / 现金\n　　贷 应收账款\nPLE：核销 − 金额\nupdate_outstanding_amounts()', name:'Payment Entry 写入台账',
+      detail:{kind:'台账写入 · Payment Entry', desc:'收款单把现金/银行增加与应收账款减少同时入账，并在往来台账里做核销（负金额），让发票未收金额归零。', path:'erpnext/accounts/doctype/payment_entry/payment_entry.py', actions:['make_gl_entries()：借 银行/现金，贷 Debtors','update_outstanding_amounts() 更新发票未收金额','差额：汇兑损益或 Write Off'], writes:['GL Entry','Payment Ledger Entry']}},
+    /* 共用机制 */
+    {id:'s-p1', kind:'panel', tone:'engine', x:24, y:466, w:372, h:124, tag:'StatusUpdater', t:'回写源单数量与状态', s:'controllers/status_updater.py：update_prevdoc_status() → update_qty() → get_status()，维护 SO 的 delivered_qty、billed_qty、per_delivered / per_billed 与状态（To Deliver → To Bill → Completed）。', name:'StatusUpdater 源单回写',
+      detail:{kind:'机制 · controllers/status_updater.py', desc:'StatusUpdater 本身是一个 Document 子类，被各单据控制器组合使用：按配置（target doctype、qty field、transaction type 等）把下游单据的数量与状态回写到上游源单，并校验是否超交。', path:'erpnext/controllers/status_updater.py', actions:['update_prevdoc_status() 按明细回写源单数量','update_qty() 更新 per_delivered / per_billed 百分比','get_status() / set_status() 推导单据状态','超容差抛 OverAllowanceError'], writes:[]}},
+    {id:'s-p2', kind:'panel', tone:'engine', x:414, y:466, w:372, h:124, tag:'Cancel & Repost', t:'取消、退货与后续重算', s:'on_cancel 把关联台账标记 is_cancelled 或追加反向流水；is_return 的 Credit Note 红冲；repost_future_sle_and_gle() 在单据插入历史日期时重算后续 SLE / GL。', name:'取消、退货与重算',
+      detail:{kind:'机制 · Cancel / Return / Repost', desc:'已提交单据不能直接改：取消会冲销它对库存与总账的影响；退货通过 is_return + return_against 生成红字单据；历史日期插入会触发后续流水重算。', path:'erpnext/stock/doctype/delivery_note/delivery_note.py → on_cancel()\nerpnext/stock/doctype/repost_item_valuation', actions:['on_cancel 写反向 SLE / GL 或置 is_cancelled','Sales Invoice Return / Credit Note 红冲','repost_future_sle_and_gle() 触发后续重算'], writes:['反向 Stock Ledger Entry','反向 GL Entry']}},
+    {id:'s-p3', kind:'panel', tone:'engine', x:804, y:466, w:372, h:124, tag:'Guards', t:'约束与保护', s:'check_credit_limit() 信用额度；Authorization Control 审批授权；Accounting Period 禁止过账到已关期间；超交容差 OverAllowanceError；权限由 Frappe 角色控制。', name:'校验与保护机制',
+      detail:{kind:'机制 · Guards', desc:'这些检查分布在 on_submit 与 validate 中，失败时直接抛异常阻止提交，保证业务数据在边界条件下仍然一致。', path:'erpnext/controllers/accounts_controller.py\nerpnext/controllers/stock_controller.py', actions:['check_credit_limit() 信用额度','Authorization Control.validate_approving_authority()','validate_date_with_fiscal_year() / Accounting Period 锁账'], writes:[]}}
+  ],
+  edges:[
+    {from:'s-quote', to:'s-so', exit:'r', enter:'l', tone:'selling'},
+    {from:'s-so', to:'s-dn', exit:'r', enter:'l', tone:'selling'},
+    {from:'s-dn', to:'s-si', exit:'r', enter:'l', tone:'selling'},
+    {from:'s-si', to:'s-pe', exit:'r', enter:'l', tone:'selling'},
+    {from:'s-so', to:'s-si', exit:'t', enter:'t', via:[[357,38],[592,38]], tone:'selling', dash:'6 5', radius:8, label:'服务类：不经发货，直接开票', lp:[474,33]},
+    {from:'s-quote', to:'s-c1', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[130,180], la:'start'},
+    {from:'s-so', to:'s-c2', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[365,180], la:'start'},
+    {from:'s-dn', to:'s-c3', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[600,180], la:'start'},
+    {from:'s-si', to:'s-c4', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[835,180], la:'start'},
+    {from:'s-pe', to:'s-c5', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[1070,180], la:'start'}
+  ]
+};
+
+/* ---------- 03 采购 P2P ---------- */
+CHARTS.buying = {
+  w:1200, h:614, default:'b-pr',
+  aria:'采购到付款流程图：Material Request 到 Payment Entry 及提交写入',
+  lanes:[
+    {x:12, y:16,  w:1176, h:182, tone:'buying',  label:'采购主流程 · Procure to Pay'},
+    {x:12, y:230, w:1176, h:178, tone:'neutral', label:'提交 on_submit() 时：写入什么 / 改变什么'},
+    {x:12, y:444, w:1176, h:156, tone:'engine',  label:'共用机制 · 到岸成本 / 退货 / 状态与账期'}
+  ],
+  nodes:[
+    {id:'b-mr', kind:'doc', tone:'stock', x:24, y:58, w:196, h:100, tag:'物料申请', t:'Material Request', s:'需求起点 · 采购 / 调拨 / 生产 / 委外', name:'Material Request 物料申请',
+      detail:{kind:'库存单据 · stock/doctype/material_request', desc:'物料需求的统一入口：material_request_type 决定它流向哪里；本身不写库存或会计台账，只记录需求与追踪进度。', path:'erpnext/stock/doctype/material_request/material_request.py\nerpnext/stock/doctype/material_request/mapper.py', actions:['Purchase → make_purchase_order()','Material Transfer / Material Issue → make_stock_entry()','Manufacture → Work Order','回写字段：ordered_qty / received_qty / per_ordered'], writes:[]}},
+    {id:'b-po', kind:'doc', tone:'buying', x:259, y:58, w:196, h:100, tag:'采购订单', t:'Purchase Order', s:'由 MR / 询价下推 · validate_budget()', name:'Purchase Order 采购订单',
+      detail:{kind:'采购单据 · buying/doctype/purchase_order', desc:'对供应商的承诺：锁价、锁量、锁交期。提交只做预算校验、审批授权与源单回写，不写库存/会计台账；委外订单会自动生成 Subcontracting Order。', path:'erpnext/buying/doctype/purchase_order/purchase_order.py\nerpnext/buying/doctype/purchase_order/mapper.py', actions:['on_submit(): validate_budget()、update_requested_qty()、update_ordered_qty()','mapper.make_purchase_receipt() / make_purchase_invoice()','SubcontractingService.auto_create_subcontracting_order()'], writes:['Stock Reservation Entry（可选）']}},
+    {id:'b-pr', kind:'doc', tone:'stock', x:494, y:58, w:196, h:100, tag:'采购收货', t:'Purchase Receipt', s:'由 PO 下推 · 入库估值并暂估应付', name:'Purchase Receipt 采购收货单',
+      detail:{kind:'库存单据 · stock/doctype/purchase_receipt', desc:'货到入库：按收货时点估值入账；尚未收到发票的部分先贷记暂估应付（Stock Received But Not Billed），等采购发票到达后冲平。可挂质量检验。', path:'erpnext/stock/doctype/purchase_receipt/purchase_receipt.py\nstock/doctype/purchase_receipt/mapper.py', actions:['update_stock_ledger() → SLE（正数量）','make_gl_entries()：借 库存/费用，贷 Stock Received But Not Billed','repost_future_sle_and_gle() 重算后续','回写 PO received_qty / per_received','下推 Purchase Invoice / Stock Entry / Landed Cost'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'b-pi', kind:'doc', tone:'accounts', x:729, y:58, w:196, h:100, tag:'采购发票', t:'Purchase Invoice', s:'由 PR / PO 下推 · 应付与进项税', name:'Purchase Invoice 采购发票',
+      detail:{kind:'会计单据 · accounts/doctype/purchase_invoice', desc:'供应商发票：确认应付账款与进项税，并把对应的暂估应付转正；若不基于收货单（先票后货），则直接借记库存或费用。', path:'erpnext/accounts/doctype/purchase_invoice/purchase_invoice.py\nstock/doctype/purchase_receipt/mapper.py → make_purchase_invoice()', actions:['make_gl_entries()：借 暂估应付 / 库存 / 费用 + 进项税，贷 Creditors','回写 PR per_billed 与 PO billed_qty','update_stock=1 时同时入库','支持 is_return / Debit Note 红冲'], writes:['GL Entry','Payment Ledger Entry','Stock Ledger Entry（可选）']}},
+    {id:'b-pay', kind:'doc', tone:'accounts', x:964, y:58, w:196, h:100, tag:'付款单', t:'Payment Entry', s:'get_payment_entry() · 付款并核销应付', name:'Payment Entry 付款单',
+      detail:{kind:'会计单据 · accounts/doctype/payment_entry', desc:'付款并核销应付：按 against_voucher 冲减发票未付金额；可来自发票，也可独立录入；支持多张发票合并核销与预付款。', path:'erpnext/accounts/doctype/payment_entry/payment_entry.py', actions:['make_gl_entries()：借 Creditors，贷 银行/现金','update_outstanding_amounts()','update_payment_requests()','预付 → Advance Payment Ledger Entry'], writes:['GL Entry','Payment Ledger Entry','Advance Payment Ledger Entry']}},
+    /* 提交后的动作 / 写入 */
+    {id:'b-c1', kind:'engine', tone:'engine', x:24, y:252, w:196, h:146, tag:'物料申请 · 分派', t:'需求去哪了', s:'采购 → Purchase Order\n自制 → Work Order\n调拨 / 领料 → Stock Entry\n回写 ordered / received', name:'Material Request 的下游',
+      detail:{kind:'提交动作 · Material Request', desc:'物料申请像“路由器”：按类型下推不同的执行单据，并把执行进度（已下单、已收货）回写到需求明细。', path:'erpnext/stock/doctype/material_request/mapper.py', actions:['make_purchase_order()','make_stock_entry()','Work Order 侧 make_material_request() 反向创建'], writes:[]}},
+    {id:'b-c2', kind:'engine', tone:'engine', x:259, y:252, w:196, h:146, tag:'采购订单 · on_submit()', t:'承诺与校验', s:'validate_budget() 预算校验\n回写 MR requested / ordered qty\nAuthorization Control 审批\n委外：自动建委外订单\n不写库存 / 会计台账', name:'Purchase Order on_submit()',
+      detail:{kind:'提交动作 · Purchase Order', desc:'采购订单提交做“承诺前检查”：预算是否足够、审批是否通过、源单数量是否超限；然后回写源单与关联单据。', path:'erpnext/buying/doctype/purchase_order/purchase_order.py → on_submit()', actions:['validate_budget() 预算校验','update_prevdoc_status() / update_requested_qty() / update_ordered_qty()','Authorization Control.validate_approving_authority()','SubcontractingService.auto_create_subcontracting_order()'], writes:['Stock Reservation Entry（可选）']}},
+    {id:'b-c3', kind:'ledger', tone:'ledger', x:494, y:252, w:196, h:146, tag:'采购收货 · 写入台账', t:'入库与暂估', s:'SLE：actual_qty 正数 / 估值\nGL：借 库存 / 费用\n　　贷 Stock Received But\n　　Not Billed（暂估应付）\nQuality Inspection 质检', name:'Purchase Receipt 写入台账',
+      detail:{kind:'台账写入 · Purchase Receipt', desc:'采购收货同时写两本账：SLE 记入库数量与估值；GL 借库存（或费用）、贷暂估应付。发票未到时，暂估应付就是负债的临时归宿。', path:'erpnext/stock/doctype/purchase_receipt/purchase_receipt.py', actions:['update_stock_ledger() → SLE','make_gl_entries()：库存 ↔ 暂估应付','按 Quality Inspection 决定接收数量'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'b-c4', kind:'ledger', tone:'ledger', x:729, y:252, w:196, h:146, tag:'采购发票 · 写入台账', t:'应付与进项税', s:'GL：借 暂估应付 / 库存 / 费用\n　　借 进项税\n　　贷 应付账款 Creditors\nPLE：应付 + 总额', name:'Purchase Invoice 写入台账',
+      detail:{kind:'台账写入 · Purchase Invoice', desc:'采购发票把负债从“暂估应付”转为正式的“应付账款”，同时确认可抵扣的进项税；往来台账记录对供应商的应付余额。', path:'erpnext/accounts/doctype/purchase_invoice/purchase_invoice.py', actions:['make_gl_entries() 写借贷分录','更新 Payment Ledger 应付','回写 PR / PO 已开票金额'], writes:['GL Entry','Payment Ledger Entry']}},
+    {id:'b-c5', kind:'ledger', tone:'ledger', x:964, y:252, w:196, h:146, tag:'付款单 · 写入台账', t:'付款与核销', s:'GL：借 应付账款\n　　贷 银行 / 现金\nPLE：核销 − 金额\nupdate_outstanding_amounts()', name:'Payment Entry 写入台账',
+      detail:{kind:'台账写入 · Payment Entry', desc:'付款单减少银行/现金并冲减应付账款，同时在往来台账里核销（负金额），让发票未付金额下降或归零。', path:'erpnext/accounts/doctype/payment_entry/payment_entry.py', actions:['make_gl_entries()：借 Creditors，贷 银行/现金','update_outstanding_amounts()','差额：汇兑损益或 Write Off'], writes:['GL Entry','Payment Ledger Entry']}},
+    /* 共用机制 */
+    {id:'b-p1', kind:'panel', tone:'engine', x:24, y:466, w:372, h:124, tag:'Landed Cost Voucher', t:'到岸成本：把附加成本摊进库存', s:'运费、关税等附加成本按金额 / 数量 / 重量分摊到一张或多张 Purchase Receipt；生成附加 SLE 抬高库存价值，并同步调整暂估应付的 GL。', name:'Landed Cost Voucher 到岸成本',
+      detail:{kind:'旁路单据 · stock/doctype/landed_cost_voucher', desc:'采购价之外的成本（运费、保险、关税）通过 Landed Cost Voucher 分摊到收货单明细，调整库存估值并重算对应 SLE / GL。', path:'erpnext/stock/doctype/landed_cost_voucher', actions:['按 Amount / Quantity / Weight 分摊','生成附加 SLE 并重算估值','调整暂估应付的 GL'], writes:['Stock Ledger Entry（附加）','GL Entry（调整）']}},
+    {id:'b-p2', kind:'panel', tone:'engine', x:414, y:466, w:372, h:124, tag:'Returns & Debit Note', t:'采购退货与借项通知', s:'Purchase Receipt / Purchase Invoice 勾选 is_return 退货：库存反向出库、应付红冲；Debit Note 作为采购发票的退货 / 扣款凭证直接冲减应付。', name:'采购退货与 Debit Note',
+      detail:{kind:'退回机制 · is_return / Debit Note', desc:'退货通过 is_return + return_against 关联原单，金额与数量取负，台账写入反向流水；Debit Note 用于直接从应付中扣减。', path:'erpnext/stock/doctype/purchase_receipt/purchase_receipt.py\nerpnext/accounts/doctype/purchase_invoice/purchase_invoice.py', actions:['is_return 生成反向 SLE / GL','return_against 指向原单','Debit Note 冲减应付'], writes:['反向 Stock Ledger Entry','反向 GL Entry']}},
+    {id:'b-p3', kind:'panel', tone:'engine', x:804, y:466, w:372, h:124, tag:'Status & Terms', t:'状态与账期', s:'Purchase Order Item 的 received_qty / billed_qty 由各单据 on_submit 回写；Payment Terms 生成付款计划；Authorization Control 审批；预算超限 validate_budget() 拦截。', name:'状态、账期与预算',
+      detail:{kind:'机制 · 状态与账期', desc:'采购链的进度靠 StatusUpdater 回写到 PO 与 MR 明细行；付款计划来自 Payment Terms，到期提醒与付款申请基于账期生成。', path:'erpnext/controllers/status_updater.py\nerpnext/controllers/budget_controller.py', actions:['StatusUpdater 维护 received / billed / returned 进度','Payment Terms 生成 Payment Schedule','validate_budget() 超预算拦截'], writes:[]}}
+  ],
+  edges:[
+    {from:'b-mr', to:'b-po', exit:'r', enter:'l', tone:'buying'},
+    {from:'b-po', to:'b-pr', exit:'r', enter:'l', tone:'buying'},
+    {from:'b-pr', to:'b-pi', exit:'r', enter:'l', tone:'buying'},
+    {from:'b-pi', to:'b-pay', exit:'r', enter:'l', tone:'buying'},
+    {from:'b-po', to:'b-pi', exit:'t', enter:'t', via:[[357,38],[827,38]], tone:'buying', dash:'6 5', radius:8, label:'先票后货：不经收货，直接开票', lp:[592,33]},
+    {from:'b-mr', to:'b-c1', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[130,180], la:'start'},
+    {from:'b-po', to:'b-c2', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[365,180], la:'start'},
+    {from:'b-pr', to:'b-c3', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[600,180], la:'start'},
+    {from:'b-pi', to:'b-c4', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[835,180], la:'start'},
+    {from:'b-pay', to:'b-c5', exit:'b', enter:'t', tone:'neutral', label:'提交', lp:[1070,180], la:'start'}
+  ]
+};
+
+/* ---------- 04 库存与成本 ---------- */
+CHARTS.stock = {
+  w:1200, h:698, default:'st-step2',
+  aria:'库存记帐流程图：入口单据经 StockController 生成 SLE、Bin 与 GL',
+  lanes:[
+    {x:12,  y:52, w:298, h:504, tone:'stock',  label:'入口单据 · 谁触发记帐'},
+    {x:384, y:52, w:438, h:504, tone:'engine', label:'记帐流水线 · StockController'},
+    {x:836, y:52, w:352, h:504, tone:'ledger', label:'台账与派生数据 · 只追加'}
+  ],
+  nodes:[
+    {id:'st-pr',  kind:'doc', tone:'stock', x:24, y:72,  w:270, h:68, tag:'采购', t:'Purchase Receipt', s:'采购收货 → 入库', name:'Purchase Receipt 采购收货',
+      detail:{kind:'库存单据 · stock/doctype/purchase_receipt', desc:'入库来源之一：收货时写入库流水与估值，并生成暂估应付分录。', path:'erpnext/stock/doctype/purchase_receipt/purchase_receipt.py', actions:['on_submit(): update_stock_ledger() → make_gl_entries()','repost_future_sle_and_gle()'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'st-dn',  kind:'doc', tone:'stock', x:24, y:152, w:270, h:68, tag:'销售', t:'Delivery Note', s:'交货单 → 出库', name:'Delivery Note 交货单',
+      detail:{kind:'库存单据 · stock/doctype/delivery_note', desc:'出库来源：按当前估值扣减库存，并结转销售成本。', path:'erpnext/stock/doctype/delivery_note/delivery_note.py', actions:['update_stock_ledger() 写负数量 SLE','make_gl_entries() 结转成本'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'st-se',  kind:'doc', tone:'stock', x:24, y:232, w:270, h:68, tag:'库存', t:'Stock Entry', s:'调拨 / 领料 / 生产 / 退料', name:'Stock Entry 库存单',
+      detail:{kind:'库存单据 · stock/doctype/stock_entry', desc:'最通用的库存单据：13 种 purpose 覆盖入库、出库、调拨、领料、生产、拆装、委外与退回，每种用途由对应的 purpose_cls 处理提交与取消逻辑。', path:'erpnext/stock/doctype/stock_entry/stock_entry.py', actions:['purpose_cls.on_submit() 先执行用途专属逻辑','update_stock_ledger() → make_gl_entries()','update_material_request_qty() / update_quality_inspection()','repost_future_sle_and_gle()'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'st-sr',  kind:'doc', tone:'stock', x:24, y:312, w:270, h:68, tag:'盘点', t:'Stock Reconciliation', s:'盘点调整差异', name:'Stock Reconciliation 库存盘点',
+      detail:{kind:'库存单据 · stock/doctype/stock_reconciliation', desc:'按实盘数调整系统库存：系统自动算出差异数量并写入调整 SLE，同时按估值差额生成调整分录。', path:'erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.py', actions:['对比实盘数量计算差异','写调整 SLE（正负数量）','生成估值调整 GL'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'st-lcv', kind:'doc', tone:'stock', x:24, y:392, w:270, h:68, tag:'成本', t:'Landed Cost Voucher', s:'到岸成本 → 调增估值', name:'Landed Cost Voucher 到岸成本',
+      detail:{kind:'库存单据 · stock/doctype/landed_cost_voucher', desc:'采购附加成本分摊：调整已入库单据的估值，生成附加 SLE 并重算后续库存流水与总账。', path:'erpnext/stock/doctype/landed_cost_voucher', actions:['按金额/数量/重量分摊','写附加 SLE 并触发重算'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'st-si',  kind:'doc', tone:'stock', x:24, y:472, w:270, h:68, tag:'销售 · POS', t:'Sales Invoice', s:'update_stock=1 直接出库', name:'Sales Invoice（Update Stock）',
+      detail:{kind:'会计单据 · accounts/doctype/sales_invoice', desc:'勾选 Update Stock 的销售发票（常见于 POS）：开票同时扣减库存并结转成本，同样经过库存控制器。', path:'erpnext/accounts/doctype/sales_invoice/sales_invoice.py', actions:['update_stock=1 → update_stock_ledger()','make_gl_entries() 同时含收入与成本'], writes:['Stock Ledger Entry','GL Entry']}},
+    /* 中间流水线 */
+    {id:'st-step1', kind:'engine', tone:'stock', step:1, x:398, y:72,  w:404, h:78, t:'validate() 校验', s:'仓库 / 数量 / 批次序列号 / 会计期间', name:'① validate() 校验',
+      detail:{kind:'库存流水线 · 校验', desc:'提交前的库存相关校验：仓库是否必填且合法、数量是否为零、序列号与批次是否满足要求、负库存策略与会计期间是否允许。', path:'erpnext/controllers/stock_controller.py → validate()', actions:['validate_warehouse()','validate_items_exist() / 序列批号校验','validate_date_with_fiscal_year()'], writes:[]}},
+    {id:'st-step2', kind:'engine', tone:'stock', step:2, x:398, y:164, w:404, h:78, t:'update_stock_ledger()', s:'生成 SLE：actual_qty、valuation_rate、结存与价值差', name:'② update_stock_ledger() 写 SLE',
+      detail:{kind:'库存流水线 · 库存引擎', desc:'核心步骤：把单据明细拆成 SLE 条目，按物料/仓库/时间计算结存数量与估值（FIFO / Moving Average / LIFO / Standard Cost），追加到库存台账并更新 Bin。', path:'erpnext/controllers/stock_controller.py → get_sl_entries() / make_sl_entries()', actions:['组装 actual_qty、valuation_rate、stock_value_difference','维护 qty_after_transaction','更新 Bin 的 qty / reserved_qty','按 Serial & Batch Bundle 绑定序列批号'], writes:['Stock Ledger Entry']}},
+    {id:'st-step3', kind:'engine', tone:'stock', step:3, x:398, y:256, w:404, h:78, t:'make_gl_entries()', s:'永续盘存：借 成本 / 费用，贷 存货科目', name:'③ make_gl_entries() 写 GL',
+      detail:{kind:'库存流水线 · 会计联动', desc:'永续盘存下，库存变动同步生成总账分录：入库借库存、出库贷库存并借记成本/费用；科目来自物料、仓库或公司默认映射。', path:'erpnext/controllers/stock_controller.py → get_gl_entries() / make_gl_entries()', actions:['get_inventory_account_dict() 映射库存科目','从 SLE 汇总金额生成分录','via_landed_cost_voucher 时特殊处理'], writes:['GL Entry']}},
+    {id:'st-step4', kind:'engine', tone:'stock', step:4, x:398, y:348, w:404, h:78, t:'更新 Bin / 预留 / 成本', s:'结存、预留 SRE、项目已耗材料成本', name:'④ Bin、预留与项目成本',
+      detail:{kind:'库存流水线 · 派生更新', desc:'写完 SLE 后同步更新派生数据：Bin 的库存与预留量、Stock Reservation Entry 的预留消耗、项目已耗材料成本、工单领料进度等。', path:'erpnext/stock/doctype/stock_reservation_entry\nerpnext/controllers/stock_controller.py → update_project_consumed_material_cost()', actions:['Bin：当前库存与预留量','Stock Reservation Entry：预留与消耗','项目已耗材料成本回写'], writes:['Bin','Stock Reservation Entry']}},
+    {id:'st-step5', kind:'engine', tone:'stock', step:5, x:398, y:440, w:404, h:78, t:'repost_future_sle_and_gle()', s:'若倒填日期 → Repost Item Valuation 重算后续', name:'⑤ repost_future_sle_and_gle() 重算',
+      detail:{kind:'库存流水线 · 重算', desc:'若新流水的 posting_date / posting_time 早于已有流水，它会影响后续所有结存与估值：系统入队 Repost Item Valuation，异步重算后续 SLE 与 GL。', path:'erpnext/stock/doctype/repost_item_valuation\nerpnext/controllers/stock_controller.py → repost_future_sle_and_gle()', actions:['检测后续是否有库存流水','创建 Repost Item Valuation 记录','后台分批重算 SLE 与 GL'], writes:['Stock Ledger Entry（重算）','GL Entry（重算）']}},
+    /* 右侧台账 */
+    {id:'st-sle', kind:'ledger', tone:'ledger', x:850, y:72, w:324, h:118, tag:'台账 · Stock Ledger Entry', t:'库存流水 SLE', s:'每笔出入库一行：actual_qty / valuation_rate\n结存 qty_after_transaction / stock_value_difference\n取消：is_cancelled 或反向流水', name:'Stock Ledger Entry 库存流水',
+      detail:{kind:'台账 · stock/doctype/stock_ledger_entry', desc:'库存的数量与估值事实表：每笔出入库一行，按 posting_date + posting_time 排序；后续结存与估值都由它计算得出。', path:'erpnext/stock/doctype/stock_ledger_entry', actions:['actual_qty 正入负出','valuation_rate 本次估值','qty_after_transaction 结存数量','stock_value / stock_value_difference 库存价值','is_cancelled 标记取消'], writes:['Stock Ledger Entry']}},
+    {id:'st-bin', kind:'ledger', tone:'ledger', x:850, y:204, w:324, h:70, tag:'派生 · Bin', t:'当前库存余额', s:'按 仓库 × 物料 汇总：qty、预留、在途', name:'Bin 当前库存余额',
+      detail:{kind:'派生表 · stock/doctype/bin', desc:'Bin 按“物料 × 仓库”保存当前库存余额、预留数量与在途数量，是库存查询与预留判断的快速缓存，由 SLE 驱动更新。', path:'erpnext/stock/doctype/bin', actions:['actual_qty 当前结存','reserved_qty 预留量','ordered_qty / indented_qty 在途与需求'], writes:['Bin']}},
+    {id:'st-gl', kind:'ledger', tone:'ledger', x:850, y:288, w:324, h:70, tag:'台账 · GL Entry', t:'存货科目分录', s:'与 SLE 同源：存货科目 ↔ 成本 / 暂估应付', name:'GL Entry 存货科目分录',
+      detail:{kind:'台账 · accounts/doctype/gl_entry', desc:'库存单据在总账侧的投影：存货科目与成本、费用、暂估应付等对方科目成对出现，金额由同批 SLE 汇总而来。', path:'erpnext/accounts/doctype/gl_entry', actions:['与 SLE 同批生成','科目来自物料/仓库/公司默认','受 perpetual_inventory 开关控制'], writes:['GL Entry']}},
+    {id:'st-repost', kind:'ghost', tone:'engine', x:850, y:372, w:324, h:70, tag:'机制 · Repost', t:'Repost Item Valuation', s:'倒填流水后重算后续 SLE 与 GL', name:'Repost Item Valuation 重算',
+      detail:{kind:'机制 · stock/doctype/repost_item_valuation', desc:'重算任务队列：当历史流水被插入或上游成本变动时，按物料与仓库重放后续 SLE，修正结存、估值以及对应 GL。', path:'erpnext/stock/doctype/repost_item_valuation', actions:['按物料 / 仓库分片重算','由 scheduler 后台执行','重算结果写回 SLE 与 GL'], writes:['Stock Ledger Entry（重算）','GL Entry（重算）']}},
+    {id:'st-serial', kind:'ghost', tone:'engine', x:850, y:456, w:324, h:70, tag:'派生 · 追踪', t:'Serial & Batch Bundle', s:'序列号 / 批次 / 保质期，与 SLE 绑定', name:'Serial & Batch Bundle 序列批号',
+      detail:{kind:'派生表 · stock/doctype/serial_and_batch_bundle', desc:'序列号与批次的实际可用数量、来源与去向通过 Bundle 记录，并在 SLE 上引用；用于追溯、保质期与序列号可用量校验。', path:'erpnext/stock/doctype/serial_and_batch_bundle', actions:['记录每个序列号/批次的入出','校验序列号可用量与过期','被 SLE / 交货 / 收货引用'], writes:['Serial & Batch Bundle']}},
+    /* 底部面板 */
+    {id:'st-p1', kind:'panel', tone:'stock', x:24, y:572, w:560, h:104, tag:'Stock Entry · 13 种 purpose', t:'每种用途对应独立的处理类', s:'覆盖领料 / 入库 / 调拨 / 委外 / 拆装 / 退货等用途；每个 purpose 对应一个 purpose_cls 处理提交与取消逻辑，再统一进入库存与会计引擎。', name:'Stock Entry 的 13 种用途',
+      detail:{kind:'机制 · Stock Entry purpose', desc:'Stock Entry 的 purpose 字段决定行为类：提交时先调用 purpose_cls.on_submit()，再执行 update_stock_ledger() 与 make_gl_entries()。', path:'erpnext/stock/doctype/stock_entry/stock_entry.py', actions:['Material Issue / Receipt / Transfer','Material Transfer / Consumption for Manufacture','Manufacture / Repack / Disassemble','Send to Subcontractor / Subcontracting Delivery / Return','Receive from Customer / Return Raw Material to Customer'], writes:[]}},
+    {id:'st-p2', kind:'panel', tone:'stock', x:616, y:572, w:570, h:104, tag:'Valuation Method', t:'计价方法与负库存策略', s:'Stock Settings 的 valuation_method 可选 FIFO / Moving Average / LIFO / Standard Cost；入库带 valuation_rate，出库按当前估值计算，负库存是否允许也由库存设置控制。', name:'存货计价方法',
+      detail:{kind:'配置 · stock/doctype/stock_settings', desc:'valuation_method 决定出库成本的取数方式；FIFO / LIFO 使用 stock_queue，Moving Average 维护移动平均估值，Standard Cost 使用标准成本。', path:'erpnext/stock/doctype/stock_settings/stock_settings.json', actions:['FIFO：先进先出队列','Moving Average：移动加权平均','LIFO：后进先出','Standard Cost：标准成本'], writes:[]}}
+  ],
+  links:[
+    {x1:306, x2:396, y:300, tone:'stock'},
+    {x1:802, x2:848, y:311, tone:'ledger'}
+  ],
+  edges:[
+    {from:'st-step1', to:'st-step2', exit:'b', enter:'t', tone:'stock'},
+    {from:'st-step2', to:'st-step3', exit:'b', enter:'t', tone:'stock'},
+    {from:'st-step3', to:'st-step4', exit:'b', enter:'t', tone:'stock'},
+    {from:'st-step4', to:'st-step5', exit:'b', enter:'t', tone:'stock'}
+  ]
+};
+
+/* ---------- 05 生产制造 ---------- */
+CHARTS.mfg = {
+  w:1200, h:620, default:'m-wo',
+  aria:'生产制造流程图：BOM、Production Plan、Work Order、领料、Job Card、成品入库',
+  lanes:[
+    {x:12, y:14,  w:1176, h:178, tone:'mfg',     label:'生产主流程 · Plan to Produce'},
+    {x:12, y:226, w:1176, h:206, tone:'neutral', label:'各环节在做什么 · 源码动作'},
+    {x:12, y:454, w:1176, h:152, tone:'engine',  label:'分支与支撑 · Subcontracting / Quality / Exceptions'}
+  ],
+  nodes:[
+    {id:'m-bom', kind:'doc', tone:'mfg', x:24, y:52, w:172, h:104, tag:'制造主数据', t:'BOM', s:'物料清单 · 配方 / 工序 / 成本', name:'BOM 物料清单',
+      detail:{kind:'制造主数据 · manufacturing/doctype/bom', desc:'BOM 定义成品所需的原材料、工序、工时与损耗率；支持多级（子装配件）BOM、版本与有效期，也用于 BOM Costing 成本估算。', path:'erpnext/manufacturing/doctype/bom/bom.py', actions:['按 BOM 展开多级物料需求','校验循环引用与工序完整性','供 Production Plan / Work Order 引用'], writes:[]}},
+    {id:'m-pp', kind:'doc', tone:'mfg', x:220, y:52, w:172, h:104, tag:'计划单据', t:'Production Plan', s:'需求汇总 → 工单 / 采购', name:'Production Plan 生产计划',
+      detail:{kind:'计划单据 · manufacturing/doctype/production_plan', desc:'把销售订单、物料申请、预测汇总为生产计划：计算需求与短缺后，按 BOM 展开生成工单与采购/调拨申请；支持子装配件的多级计划。', path:'erpnext/manufacturing/doctype/production_plan/production_plan.py', actions:['make_work_order() 生成工单','make_material_request() 生成采购/调拨申请','make_work_order_for_subassembly_items()','make_subcontracted_purchase_order()'], writes:[]}},
+    {id:'m-wo', kind:'doc', tone:'mfg', x:416, y:52, w:172, h:104, tag:'制造单据', t:'Work Order', s:'工单 · 排产 / 领料 / 报工', name:'Work Order 工单',
+      detail:{kind:'制造单据 · manufacturing/doctype/work_order', desc:'工单表示“生产某成品 N 件”：引用 BOM 与工序。提交后创建 Job Card、回写销售订单已计划量，并可预留原材料；后续领料单与成品入库单由它下推。', path:'erpnext/manufacturing/doctype/work_order/work_order.py\nerpnext/manufacturing/doctype/work_order/mapper.py', actions:['on_submit(): validate_warehouse()、update_planned_qty()、update_ordered_qty()','create_job_card_from_wo() 按工序生成作业卡','reserve_stock → WorkOrderStockReservation.update_stock_reservation()','mapper.make_stock_entry() 生成领料 / 成品入库单','状态：Not Started → In Process → Completed / Closed'], writes:['Stock Reservation Entry（可选）']}},
+    {id:'m-mtm', kind:'doc', tone:'stock', x:612, y:52, w:172, h:104, tag:'库存单据', t:'Stock Entry', s:'领料 · 原料 → WIP 仓', name:'Stock Entry · Material Transfer for Manufacture',
+      detail:{kind:'库存单据 · stock/doctype/stock_entry', desc:'领料单：purpose = Material Transfer for Manufacture，把原材料从来源仓转入 WIP（Work In Progress）仓并写 SLE；原料成本随物料进入在制品。', path:'erpnext/stock/doctype/stock_entry/stock_entry.py', actions:['update_stock_ledger() 写转移 SLE','不改变库存总价值，只改变仓库分布','提交后更新工单已领料数量'], writes:['Stock Ledger Entry']}},
+    {id:'m-jc', kind:'doc', tone:'mfg', x:808, y:52, w:172, h:104, tag:'制造单据', t:'Job Card', s:'作业卡 · 工序 / 工时 / 设备', name:'Job Card 作业卡',
+      detail:{kind:'制造单据 · manufacturing/doctype/job_card', desc:'作业卡：工单提交时按 Operations 逐道工序生成，用于记录开工、完工、工时与设备（Workstation）；可按作业卡生成领料 Stock Entry。', path:'erpnext/manufacturing/doctype/job_card\nerpnext/manufacturing/doctype/job_card/mapper.py', actions:['create_job_card_from_wo() 生成','time_logs 记录工时与操作员','mapper.make_stock_entry() 按作业卡领料','完工后回写工单工序进度'], writes:['Stock Ledger Entry（由领料单写入）']}},
+    {id:'m-mfg', kind:'doc', tone:'stock', x:1004, y:52, w:172, h:104, tag:'库存单据', t:'Stock Entry', s:'成品入库 · 消耗 + 产出', name:'Stock Entry · Manufacture 成品入库',
+      detail:{kind:'库存单据 · stock/doctype/stock_entry', desc:'成品入库：purpose = Manufacture，按 BOM/工单消耗原材料（或 WIP），产出成品及副产品；成本 = 物料成本 + 作业成本。开启 Backflush 时提交按 BOM 自动扣料。', path:'erpnext/stock/doctype/stock_entry/stock_entry.py', actions:['消耗原料 → 产出成品，生成多条 SLE','make_gl_entries() 结转 WIP / 库存','make_stock_reserve_for_wip_and_fg() 预留成品','repost_future_sle_and_gle() 重算'], writes:['Stock Ledger Entry','GL Entry']}},
+    /* 说明卡片 */
+    {id:'m-c1', kind:'panel', tone:'mfg', x:24, y:246, w:172, h:174, tag:'主数据', t:'BOM · 配方与成本', s:'原材料、工序、工时、损耗率；支持多级 BOM 与版本 / 有效期；BOM Costing 估算成本。', name:'BOM 说明',
+      detail:{kind:'说明 · BOM', desc:'BOM 是制造的“配方表”：既是工单领料的依据，也是成本估算与物料需求展开的依据。', path:'erpnext/manufacturing/doctype/bom', actions:['BOM Item：原材料与用量','BOM Operation：工序与工时','BOM Costing：成本估算'], writes:[]}},
+    {id:'m-c2', kind:'panel', tone:'mfg', x:220, y:246, w:172, h:174, tag:'计划', t:'Production Plan', s:'汇总 Sales Order / Material Request / 预测，按 BOM 展开净需求，提交后 make_work_order() 与 make_material_request()。', name:'Production Plan 说明',
+      detail:{kind:'说明 · Production Plan', desc:'计划层把“需求”翻译成“执行单据”：成品需求 → 工单；原材料短缺 → 采购或调拨申请；子装配件可递归生成工单或委外采购单。', path:'erpnext/manufacturing/doctype/production_plan/production_plan.py', actions:['on_submit → make_work_order() / make_material_request()','支持多级 BOM 子装配件计划','可合并多个销售订单需求'], writes:[]}},
+    {id:'m-c3', kind:'panel', tone:'mfg', x:416, y:246, w:172, h:174, tag:'on_submit()', t:'工单提交', s:'校验仓库；回写 SO 已计划量、MR 完成量；create_job_card_from_wo()；可选预留原材料。状态 Not Started → In Process → Completed / Closed。', name:'Work Order 说明',
+      detail:{kind:'说明 · Work Order', desc:'工单是生产执行的中枢：向下派生领料与入库，向上承接销售订单与物料申请，自身维护排产数量与工序进度。', path:'erpnext/manufacturing/doctype/work_order/work_order.py', actions:['update_work_order_qty_in_sales_orders()','update_completed_qty_in_material_request()','create_job_card_from_wo()','WorkOrderStockReservation 预留原材料'], writes:[]}},
+    {id:'m-c4', kind:'panel', tone:'stock', x:612, y:246, w:172, h:174, tag:'领料', t:'Material Transfer', s:'purpose = Material Transfer for Manufacture：原料从来源仓 → WIP 仓，写 SLE，成本转入在制品。', name:'领料说明',
+      detail:{kind:'说明 · Material Transfer for Manufacture', desc:'领料只改变库存所在仓库：从来源仓移到 WIP 仓，不产生损益；后续 Manufacture 入库时再从 WIP 消耗。', path:'erpnext/stock/doctype/stock_entry/stock_entry.py', actions:['purpose = Material Transfer for Manufacture','写转移 SLE（来源仓负、WIP 正）','更新工单已领料数量'], writes:['Stock Ledger Entry']}},
+    {id:'m-c5', kind:'panel', tone:'mfg', x:808, y:246, w:172, h:174, tag:'执行', t:'Job Card', s:'按工序生成；记录工序开始 / 完成、工时与 Workstation；可由作业卡生成领料 Stock Entry。', name:'Job Card 说明',
+      detail:{kind:'说明 · Job Card', desc:'作业卡把工单的工序落到具体执行：谁、在哪台设备、花了多少时间；工时用于作业成本与效率分析。', path:'erpnext/manufacturing/doctype/job_card', actions:['按 Operations 逐道生成','time_logs 记录工时','mapper.make_stock_entry() 按作业卡领料','完工回写工单进度'], writes:[]}},
+    {id:'m-c6', kind:'panel', tone:'stock', x:1004, y:246, w:172, h:174, tag:'入库', t:'Manufacture', s:'消耗原料 / WIP、产出成品（+ 副产品）；物料 + 作业成本 → 成品估值；写 SLE 与 GL；可 Backflush 倒冲。', name:'成品入库说明',
+      detail:{kind:'说明 · Manufacture', desc:'制造入库是成本汇聚点：按 BOM 需求消耗原料（或 WIP），把物料成本与作业成本分摊到成品与副产品，按成品估值写入库存并生成 GL。', path:'erpnext/stock/doctype/stock_entry/stock_entry.py', actions:['消耗原料 / WIP → 产出成品 SLE','成品估值 = 物料 + 作业成本','可启用 Backflush 自动按 BOM 扣料','写 GL：WIP / 库存结转'], writes:['Stock Ledger Entry','GL Entry']}},
+    /* 分支与支撑 */
+    {id:'m-b1', kind:'panel', tone:'accounts', x:24, y:476, w:372, h:118, tag:'Subcontracting', t:'委外加工', s:'PO（is_subcontracted）→ Subcontracting Order → Stock Entry：Send to Subcontractor 发料 → Subcontracting Receipt 收成品。', name:'委外加工流程',
+      detail:{kind:'分支 · subcontracting/', desc:'委外把部分制造交给供应商：采购订单勾选 is_subcontracted 后自动生成 Subcontracting Order，发料走 Stock Entry（Send to Subcontractor），收回成品走 Subcontracting Receipt。', path:'erpnext/subcontracting/doctype/subcontracting_order\nerpnext/subcontracting/doctype/subcontracting_receipt', actions:['Purchase Order → Subcontracting Order','Stock Entry: Send to Subcontractor 发料','Subcontracting Receipt 收成品','Subcontracting BOM 描述委外配方'], writes:['Stock Ledger Entry','GL Entry']}},
+    {id:'m-b2', kind:'panel', tone:'mfg', x:414, y:476, w:372, h:118, tag:'Quality', t:'质检与批次追溯', s:'Quality Inspection（stock/doctype/quality_inspection）挂在收货 / 入库环节；序列号与批次用 Serial & Batch Bundle 贯穿采购、生产与发货。', name:'质检与追溯',
+      detail:{kind:'支撑 · Quality Inspection / Serial & Batch', desc:'质检单记录检验项目与结果，可关联采购收货、库存入库等环节决定接收数量；批次与序列号通过 Bundle 在入库、领料、成品、发货全链路绑定。', path:'erpnext/stock/doctype/quality_inspection\nerpnext/stock/doctype/serial_and_batch_bundle', actions:['Quality Inspection 记录检验结果','检验状态影响入库数量','Serial & Batch Bundle 全链路追踪'], writes:[]}},
+    {id:'m-b3', kind:'panel', tone:'engine', x:804, y:476, w:372, h:118, tag:'Exceptions', t:'改单、取消与重算', s:'取消已提交单据会反向冲销 SLE / GL；倒填日期触发 Repost Item Valuation；工单支持停止 / 关闭来提前终止；重开需遵守状态约束。', name:'异常与重算',
+      detail:{kind:'机制 · Exceptions', desc:'已提交单据通过 Cancel 冲销；历史流水触发重算；工单可提前停止或关闭，释放未完成的需求与预留。', path:'erpnext/stock/doctype/repost_item_valuation\nerpnext/manufacturing/doctype/work_order/work_order.py', actions:['on_cancel 冲销 SLE / GL','Repost Item Valuation 重算','Work Order 停止 / 关闭'], writes:['反向 Stock Ledger Entry','反向 GL Entry']}}
+  ],
+  edges:[
+    {from:'m-bom', to:'m-pp', exit:'r', enter:'l', tone:'mfg', dash:'5 4'},
+    {from:'m-pp', to:'m-wo', exit:'r', enter:'l', tone:'mfg'},
+    {from:'m-wo', to:'m-mtm', exit:'r', enter:'l', tone:'mfg'},
+    {from:'m-wo', to:'m-jc', exit:'t', enter:'t', via:[[502,38],[894,38]], tone:'mfg', radius:8, label:'create_job_card_from_wo()', lp:[698,33]},
+    {from:'m-jc', to:'m-mfg', exit:'r', enter:'l', tone:'mfg'},
+    {from:'m-mtm', to:'m-mfg', exit:'b', enter:'b', via:[[698,176],[1090,176]], tone:'stock', radius:10, label:'物料已转入 WIP', lp:[894,171]},
+    {from:'m-bom', to:'m-c1', exit:'b', enter:'t', tone:'neutral'},
+    {from:'m-pp', to:'m-c2', exit:'b', enter:'t', tone:'neutral'},
+    {from:'m-wo', to:'m-c3', exit:'b', enter:'t', tone:'neutral'},
+    {from:'m-mtm', to:'m-c4', exit:'b', enter:'t', tone:'neutral'},
+    {from:'m-jc', to:'m-c5', exit:'b', enter:'t', tone:'neutral'},
+    {from:'m-mfg', to:'m-c6', exit:'b', enter:'t', tone:'neutral'}
+  ]
+};
+
+/* ---------- 06 会计总账 ---------- */
+CHARTS.accounts = {
+  w:1200, h:700, default:'a-gl',
+  aria:'会计总账流程图：会计单据经 AccountsController 生成 GL Entry 与 Payment Ledger Entry',
+  lanes:[
+    {x:12,  y:52, w:290, h:508, tone:'accounts', label:'会计单据入口 · Vouchers'},
+    {x:322, y:52, w:440, h:508, tone:'engine',   label:'过账流水线 · AccountsController'},
+    {x:784, y:52, w:404, h:508, tone:'ledger',   label:'台账与派生 · Ledgers & Derived'}
+  ],
+  nodes:[
+    {id:'a-inv', kind:'mini', tone:'accounts', x:24, y:72, w:266, h:58, t:'Sales / Purchase Invoice', s:'确认收入、成本与应收应付', name:'销售 / 采购发票',
+      detail:{kind:'会计单据 · sales_invoice / purchase_invoice', desc:'销售发票确认收入与应收（借 Debtors，贷 Income + 税）；采购发票确认应付与进项税（贷 Creditors）。提交时调用 make_gl_entries()，并按 Party 写入 Payment Ledger。', path:'erpnext/accounts/doctype/sales_invoice/sales_invoice.py\nerpnext/accounts/doctype/purchase_invoice/purchase_invoice.py', actions:['make_gl_entries() 生成并写入 GL Entry','update_outstanding_amounts() 维护未收 / 未付','写入 Payment Ledger Entry'], writes:['GL Entry','Payment Ledger Entry']}},
+    {id:'a-pe', kind:'mini', tone:'accounts', x:24, y:142, w:266, h:58, t:'Payment Entry', s:'收付款、核销与预收预付', name:'Payment Entry 收付款单',
+      detail:{kind:'会计单据 · accounts/doctype/payment_entry', desc:'收付款单：借或贷银行/现金，对方科目为应收/应付；支持按 against_voucher 核销多张发票、预收预付、Write Off 差额与汇兑损益。', path:'erpnext/accounts/doctype/payment_entry/payment_entry.py', actions:['make_gl_entries(cancel, adv_adj)','update_outstanding_amounts()','update_payment_requests() 更新付款申请','set_status()：Paid / Partly Paid'], writes:['GL Entry','Payment Ledger Entry','Advance Payment Ledger Entry']}},
+    {id:'a-je', kind:'mini', tone:'accounts', x:24, y:212, w:266, h:58, t:'Journal Entry', s:'手工调整凭证（借贷平衡）', name:'Journal Entry 会计分录凭证',
+      detail:{kind:'会计单据 · accounts/doctype/journal_entry', desc:'手工凭证：直接录入借贷分录，用于调整、计提、结转等没有业务单据的场景；提交时必须借贷平衡。', path:'erpnext/accounts/doctype/journal_entry/journal_entry.py', actions:['校验借贷平衡与会计期间','支持多币种与汇率','可引用 against_voucher 核销'], writes:['GL Entry','Payment Ledger Entry']}},
+    {id:'a-stock', kind:'mini', tone:'accounts', x:24, y:282, w:266, h:58, t:'DN / PR / Stock Entry', s:'永续盘存下的成本与库存结转', name:'库存联动单据',
+      detail:{kind:'库存单据 · 联动过账', desc:'永续盘存开启时，采购收货、交货单、库存单、制造入库会同时写 GL：库存与成本科目由同一批 SLE 汇总生成，保证账实一致。', path:'erpnext/controllers/stock_controller.py', actions:['make_gl_entries() 由 SLE 汇总生成分录','get_gl_entries() 按仓库 / 物料映射科目','受 Company 的 perpetual_inventory 开关控制'], writes:['GL Entry（同时写 SLE）']}},
+    {id:'a-asset', kind:'mini', tone:'accounts', x:24, y:352, w:266, h:58, t:'Asset · Depreciation', s:'资产折旧 → 折旧费用分录', name:'Asset 固定资产与折旧',
+      detail:{kind:'资产单据 · assets/doctype/asset', desc:'固定资产通过 Asset 与 Asset Depreciation Schedule 按期折旧，生成折旧分录并过账到 GL；处置时处理出售 / 报废 / 转出。', path:'erpnext/assets/doctype/asset\nerpnext/assets/doctype/asset_depreciation_schedule', actions:['按折旧方法生成折旧计划','提交折旧 → GL Entry','处置：出售 / 报废'], writes:['GL Entry']}},
+    {id:'a-pcv', kind:'mini', tone:'accounts', x:24, y:422, w:266, h:58, t:'Period Closing Voucher', s:'期末把损益结转到留存收益', name:'Period Closing Voucher 期末结转',
+      detail:{kind:'期末单据 · accounts/doctype/period_closing_voucher', desc:'期末结转：把损益类科目余额结转到留存收益（资产负债表科目），生成结转分录，让下一期间损益从零开始。', path:'erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py', actions:['结转收入、费用到留存收益','写入 GL Entry','与 Accounting Period 配合锁账'], writes:['GL Entry']}},
+    {id:'a-reval', kind:'mini', tone:'accounts', x:24, y:492, w:266, h:58, t:'Exchange Rate Revaluation', s:'外币科目汇兑重估', name:'Exchange Rate Revaluation 汇兑重估',
+      detail:{kind:'重估单据 · accounts/doctype/exchange_rate_revaluation', desc:'外币余额按期末汇率重估，差额记入汇兑损益；另有 Process Deferred Accounting 处理递延收入/费用的分期确认。', path:'erpnext/accounts/doctype/exchange_rate_revaluation\nerpnext/accounts/doctype/process_deferred_accounting', actions:['按币种计算重估差额','生成重估分录','递延分摊 → 逐期生成 GL'], writes:['GL Entry']}},
+    /* 中间流水线 */
+    {id:'a-step1', kind:'engine', tone:'accounts', step:1, x:336, y:72, w:412, h:78, t:'get_gl_entries()', s:'按单据类型与科目规则组装借贷分录字典', name:'① 组装分录',
+      detail:{kind:'会计流水线 · 生成分录', desc:'每类单据实现自己的 get_gl_entries()，借助 get_gl_dict() 填入科目、金额、成本中心、Party、against_voucher 等字段，返回分录列表。', path:'erpnext/controllers/accounts_controller.py → get_gl_dict()', actions:['get_gl_dict() 统一封装字段','按 Company / Account / Cost Center 维度','应收应付带 party 与 against_voucher'], writes:[]}},
+    {id:'a-step2', kind:'engine', tone:'accounts', step:2, x:336, y:164, w:412, h:78, t:'校验：借贷平衡 / 期间', s:'会计期间 Accounting Period、会计年度 Fiscal Year 限制', name:'② 校验期间与平衡',
+      detail:{kind:'会计流水线 · 校验', desc:'写入前检查会计期间与会计年度是否允许过账，以及借贷合计是否相等（多币种下按公司本位币比较）。', path:'erpnext/controllers/accounts_controller.py → validate_date_with_fiscal_year()', actions:['Accounting Period 锁定期间','Fiscal Year 必须存在且开放','借贷平衡校验'], writes:[]}},
+    {id:'a-step3', kind:'engine', tone:'accounts', step:3, x:336, y:256, w:412, h:78, t:'make_gl_entries()', s:'写入 GL Entry：account、party、debit/credit、against_voucher', name:'③ 写入 GL Entry',
+      detail:{kind:'会计流水线 · 写总账', desc:'把组装好的分录批量写入 GL Entry，按 voucher_type + voucher_no 关联源单据；取消时标记 is_cancelled 或写入反向分录。', path:'erpnext/controllers/accounts_controller.py → make_gl_entries()\nerpnext/accounts/doctype/gl_entry', actions:['批量插入 GL Entry','写入 debit / credit 及本位币金额','is_cancelled 处理取消'], writes:['GL Entry']}},
+    {id:'a-step4', kind:'engine', tone:'accounts', step:4, x:336, y:348, w:412, h:78, t:'往来台账 · Payment Ledger', s:'应收应付对象写入 amount / against_voucher_no，用于核销与账龄', name:'④ 写入往来台账',
+      detail:{kind:'会计流水线 · 往来台账', desc:'带客户/供应商等 Party 的分录同时反映到 Payment Ledger Entry：发票记正向应收/应付，收付款按 against_voucher_no 核销，支撑账龄与对账。', path:'erpnext/accounts/doctype/payment_ledger_entry', actions:['按 party + account 记录 amount','against_voucher_no 关联被核销发票','delinked 标记取消的核销'], writes:['Payment Ledger Entry']}},
+    {id:'a-step5', kind:'engine', tone:'accounts', step:5, x:336, y:440, w:412, h:78, t:'过账后：未收未付 & 状态', s:'update_outstanding_amounts()、set_status()；差异 → 汇兑 / Write Off', name:'⑤ 过账后更新',
+      detail:{kind:'会计流水线 · 过账后动作', desc:'分录写完后更新发票的未收/未付金额与付款状态（Paid、Partly Paid、Overdue），并处理付款申请、付款计划与预扣税等联动。', path:'erpnext/accounts/doctype/payment_entry/payment_entry.py → update_outstanding_amounts()', actions:['update_outstanding_amounts()','set_status() 推导发票状态','Payment Entry 差额 → 汇兑损益 / Write Off'], writes:[]}},
+    /* 右侧台账与派生 */
+    {id:'a-gl', kind:'ledger', tone:'ledger', x:800, y:72, w:372, h:122, tag:'台账 · GL Entry', t:'总账分录', s:'借贷复式：每行一个 account，debit 或 credit\n按 voucher_type + voucher_no 追溯源单据\nis_cancelled 标记或反向分录表示取消\n所有财务报表的唯一取数来源', name:'GL Entry 总账分录',
+      detail:{kind:'台账 · accounts/doctype/gl_entry', desc:'复式记账的最小单位：每行只记一个科目的借方或贷方；同一凭证的多行借贷合计相等。带 party 的行同时是往来台账的源头。', path:'erpnext/accounts/doctype/gl_entry', actions:['account / debit / credit / party_type / party','cost_center / project / finance_book 维度','against_voucher 支持核销','fiscal_year / company / is_cancelled'], writes:['GL Entry']}},
+    {id:'a-ple', kind:'ledger', tone:'ledger', x:800, y:208, w:372, h:106, tag:'台账 · Payment Ledger Entry', t:'往来明细', s:'按 Party（Customer / Supplier）记应收应付\nagainst_voucher_no 记录核销关系\n发票记正、收付款核销记负', name:'Payment Ledger Entry 往来台账',
+      detail:{kind:'台账 · accounts/doctype/payment_ledger_entry', desc:'往来台账记录每笔应收应付与核销：发票产生正向余额，收付款以负数核销；against_voucher_no 把收付款与发票关联，支撑账龄分析与对账单。', path:'erpnext/accounts/doctype/payment_ledger_entry', actions:['字段：party、account、amount、against_voucher_no','delinked 标记已取消核销','应收应付账龄报表读取该表'], writes:['Payment Ledger Entry']}},
+    {id:'a-age', kind:'ghost', tone:'engine', x:800, y:320, w:372, h:88, tag:'派生 · Outstanding', t:'未收 / 未付与账龄', s:'发票 outstanding_amount、状态与账龄报表由此汇总', name:'未收未付与账龄',
+      detail:{kind:'派生 · Outstanding / Ageing', desc:'发票上的 outstanding_amount 与 status（Unpaid、Partly Paid、Paid、Overdue）以及账龄，都是从往来台账与核销结果汇总出来的派生数据。', path:'erpnext/accounts/report/accounts_receivable\nerpnext/accounts/report/accounts_payable', actions:['Accounts Receivable / Accounts Payable 账龄报表','Customer / Supplier Ledger Summary 对账','Payment Reconciliation 核销工具'], writes:[]}},
+    {id:'a-repost', kind:'ghost', tone:'engine', x:800, y:424, w:372, h:88, tag:'机制 · Repost', t:'重算与冲销', s:'Repost Accounting Ledger / 取消反冲 / 期间锁定防止倒改', name:'重算、冲销与锁账',
+      detail:{kind:'机制 · Repost / Cancel', desc:'已提交单据若影响历史期间，系统通过反冲或重算保持账目一致：取消写反向分录并标记 is_cancelled；Repost Accounting Ledger 针对倒填/修正重算 GL；Accounting Period 阻止改动已结账期间。', path:'erpnext/accounts/doctype/repost_accounting_ledger\nerpnext/accounts/doctype/accounting_period', actions:['on_cancel 冲销原分录','Repost Accounting Ledger 重算指定单据的 GL','Accounting Period / Fiscal Year 校验'], writes:['GL Entry（反向或重算）']}},
+    /* 底部面板 */
+    {id:'a-p1', kind:'panel', tone:'accounts', x:24, y:572, w:572, h:112, tag:'Close & Period', t:'期末结转与重算', s:'Period Closing Voucher 结转损益；Accounting Period 锁定会计期间；Repost Accounting Ledger 重算指定单据的 GL；Exchange Rate Revaluation 处理外币重估。', name:'期末结转与重算',
+      detail:{kind:'机制 · 期末与重算', desc:'期末流程：先计提折旧与递延，再做汇兑重估，最后用 Period Closing Voucher 结转损益并锁定期间。', path:'erpnext/accounts/doctype/period_closing_voucher\nerpnext/accounts/doctype/repost_accounting_ledger', actions:['Period Closing Voucher → 留存收益','Accounting Period 锁账','Repost Accounting Ledger 重算'], writes:['GL Entry']}},
+    {id:'a-p2', kind:'panel', tone:'accounts', x:610, y:572, w:566, h:112, tag:'Reporting', t:'报表从哪张表取数', s:'资产负债表 / 利润表 / 现金流量表 / 试算平衡 / 总账 → 汇总 GL Entry；应收应付账龄与对账单 → Payment Ledger Entry；库存估值 → Stock Ledger Entry。', name:'报表取数口径',
+      detail:{kind:'机制 · Reporting', desc:'三本台账各有用途：GL 服务对外财务报表，PLE 服务往来管理，SLE 服务库存与成本管理；对账时三者应当能相互勾稽。', path:'erpnext/accounts/report/balance_sheet · profit_and_loss_statement · cash_flow · trial_balance · general_ledger', actions:['财务报表汇总 GL Entry','账龄与对账单读 Payment Ledger Entry','库存估值读 Stock Ledger Entry'], writes:[]}}
+  ],
+  links:[
+    {x1:302, x2:334, y:300, tone:'accounts'},
+    {x1:750, x2:798, y:300, tone:'ledger'}
+  ],
+  edges:[
+    {from:'a-step1', to:'a-step2', exit:'b', enter:'t', tone:'accounts'},
+    {from:'a-step2', to:'a-step3', exit:'b', enter:'t', tone:'accounts'},
+    {from:'a-step3', to:'a-step4', exit:'b', enter:'t', tone:'accounts'},
+    {from:'a-step4', to:'a-step5', exit:'b', enter:'t', tone:'accounts'}
+  ]
+};
+
+/* ---------- 07 源码架构 ---------- */
+CHARTS.code = {
+  w:1200, h:652, default:'c-py',
+  aria:'ERPNext 源码分层架构图：业务模块、DocType 文件、共享控制器、Frappe 框架',
+  lanes:[
+    {x:12, y:14,  w:1176, h:142, tone:'selling', label:'① 业务模块 · erpnext/<module>/（括号内为该模块 DocType 数）'},
+    {x:12, y:176, w:1176, h:140, tone:'neutral', label:'② 单据定义 · DocType（每个目录下常见的 4 类文件）'},
+    {x:12, y:336, w:1176, h:140, tone:'engine',  label:'③ 共享控制器 · erpnext/controllers/'},
+    {x:12, y:496, w:1176, h:140, tone:'neutral', label:'④ 框架层 · Frappe Framework（独立仓库 frappe/frappe）'}
+  ],
+  links:[
+    {x:600, y1:156, y2:176, tone:'engine'},
+    {x:600, y1:316, y2:336, tone:'engine'},
+    {x:600, y1:476, y2:496, tone:'engine'}
+  ],
+  nodes:[
+    {id:'c-selling', kind:'doc', tone:'selling', x:36, y:38, w:176, h:88, tag:'selling/', t:'Selling', s:'20 DocTypes · 报价/订单', name:'Selling 销售模块',
+      detail:{kind:'业务模块 · erpnext/selling', desc:'销售域：Quotation、Sales Order、Sales Partner、Blanket Order、Pricing Rule 等。核心单据继承 SellingController（→ StockController → AccountsController）。', path:'erpnext/selling/doctype/', actions:['20 个 DocType','mapper.py 负责下推 Delivery Note / Sales Invoice','依赖 StockController 提供的库存与会计能力'], writes:[]}},
+    {id:'c-buying', kind:'doc', tone:'buying', x:226, y:38, w:176, h:88, tag:'buying/', t:'Buying', s:'19 DocTypes · 采购订单', name:'Buying 采购模块',
+      detail:{kind:'业务模块 · erpnext/buying', desc:'采购域：Purchase Order、Supplier Quotation、Supplier、Buying Settings 等 19 个 DocType。注意 Material Request 实际放在 stock 模块。', path:'erpnext/buying/doctype/', actions:['19 个 DocType','PurchaseOrder / PurchaseReceipt 继承 BuyingController','mapper.py 下推收货与发票'], writes:[]}},
+    {id:'c-stock', kind:'doc', tone:'stock', x:416, y:38, w:176, h:88, tag:'stock/', t:'Stock', s:'80 DocTypes · 库存/交货', name:'Stock 库存模块',
+      detail:{kind:'业务模块 · erpnext/stock', desc:'库存域：Item、Warehouse、Stock Entry、Delivery Note、Purchase Receipt、Serial & Batch Bundle、Repost Item Valuation 等 80 个 DocType，是数量和估值的事实来源。', path:'erpnext/stock/doctype/', actions:['80 个 DocType','StockEntry / DeliveryNote / PurchaseReceipt 继承 StockController','Material Request 与 Quality Inspection 也在此模块'], writes:[]}},
+    {id:'c-accounts', kind:'doc', tone:'accounts', x:606, y:38, w:176, h:88, tag:'accounts/', t:'Accounts', s:'190 DocTypes · 会计/财务', name:'Accounts 会计模块',
+      detail:{kind:'业务模块 · erpnext/accounts', desc:'会计域：GL Entry、Payment Ledger Entry、Sales/Purchase Invoice、Payment Entry、Journal Entry、Period Closing Voucher 等 190 个 DocType，是体量最大的模块。', path:'erpnext/accounts/doctype/', actions:['190 个 DocType','PaymentEntry 继承 AccountsController','发票类继承 SellingController / BuyingController'], writes:[]}},
+    {id:'c-mfg', kind:'doc', tone:'mfg', x:796, y:38, w:176, h:88, tag:'manufacturing/', t:'Manufacturing', s:'53 DocTypes · BOM/工单', name:'Manufacturing 制造模块',
+      detail:{kind:'业务模块 · erpnext/manufacturing', desc:'制造域：BOM、Work Order、Job Card、Production Plan、Workstation、Operation、Routing 等 53 个 DocType；委外逻辑在独立的 subcontracting 模块（13 个 DocType）。', path:'erpnext/manufacturing/doctype/', actions:['53 个 DocType','WorkOrder / JobCard / ProductionPlan','委外：erpnext/subcontracting（13 个）'], writes:[]}},
+    {id:'c-assets', kind:'doc', tone:'neutral', x:986, y:38, w:176, h:88, tag:'assets/ & more', t:'Assets', s:'26 DocTypes · 资产折旧', name:'Assets 及其他模块',
+      detail:{kind:'业务模块 · 其他目录', desc:'资产 26 个 DocType；此外还有 projects 15、crm 28、support 11、quality_management 16、subcontracting 13、maintenance 5、setup 40、regional 等目录。', path:'erpnext/assets · projects · crm · support · quality_management · subcontracting · maintenance · setup', actions:['Assets 26：Asset、Asset Depreciation Schedule','Projects 15、CRM 28、Support 11','Setup 40：系统设置与主数据配置'], writes:[]}},
+    /* DocType 文件 */
+    {id:'c-json', kind:'doc', tone:'neutral', x:36, y:204, w:272, h:90, tag:'DocType 文件', t:'sales_order.json', s:'元数据：字段、子表、权限与布局', name:'DocType JSON 定义',
+      detail:{kind:'单据定义 · *.json', desc:'每个 DocType 由 <name>/<name>.json 定义元数据：字段、字段类型、选项、子表、权限与命名规则；Frappe 据此建表并生成表单。', path:'erpnext/selling/doctype/sales_order/sales_order.json', actions:['定义字段与子表（items、taxes 等）','permissions 角色权限','naming / is_submittable / autoname 等属性'], writes:[]}},
+    {id:'c-py', kind:'doc', tone:'neutral', x:324, y:204, w:272, h:90, tag:'DocType 文件', t:'sales_order.py', s:'Document 子类：validate / on_submit', name:'Python 控制器',
+      detail:{kind:'单据定义 · *.py', desc:'Python 控制器继承 Frappe 的 Document 或业务控制器的基类，重写 validate()、on_submit()、on_cancel() 等钩子承载业务规则。', path:'erpnext/selling/doctype/sales_order/sales_order.py', actions:['class SalesOrder(SellingController)','on_submit() / on_cancel()','@frappe.whitelist() 暴露给前端调用'], writes:[]}},
+    {id:'c-js', kind:'doc', tone:'neutral', x:612, y:204, w:272, h:90, tag:'DocType 文件', t:'sales_order.js', s:'表单事件、按钮与前端校验', name:'前端脚本 JS',
+      detail:{kind:'单据定义 · *.js', desc:'前端脚本监听表单事件（refresh、字段变化）、设置按钮与查询过滤，通过 frappe.call 调用服务端方法；配合 .html 模板或 Dialog 使用。', path:'erpnext/selling/doctype/sales_order/sales_order.js', actions:['frappe.ui.form.on("Sales Order", {...})','frm.add_custom_button() 注册下推按钮','erpnext.utils.map_current_doc 打开映射对话框'], writes:[]}},
+    {id:'c-mapper', kind:'doc', tone:'neutral', x:900, y:204, w:272, h:90, tag:'DocType 文件', t:'mapper.py', s:'跨单据转换：make_delivery_note() 等', name:'mapper.py 单据转换',
+      detail:{kind:'单据定义 · mapper.py', desc:'单据转换集中放在各 doctype 的 mapper.py：用 frappe.model.mapper.make_mapper / mapdoc 等定义字段映射与明细映射，生成目标单据草稿（不提交、不写台账）。', path:'erpnext/selling/doctype/sales_order/mapper.py', actions:['make_delivery_note() / make_sales_invoice() / make_material_request()','mapdoc + DocumentMapper 定义字段映射','只生成草稿；提交动作发生在目标单据自身'], writes:[]}},
+    /* 共享控制器 */
+    {id:'c-accctrl', kind:'engine', tone:'engine', x:36, y:364, w:272, h:94, tag:'controllers/', t:'AccountsController', s:'会计规则基类 · TransactionBase', name:'AccountsController',
+      detail:{kind:'共享控制器 · controllers/accounts_controller.py', desc:'会计规则基类：科目校验、价格与税费合计、get_gl_dict()、make_gl_entries()、付款计划与预扣税等；继承 TransactionBase。', path:'erpnext/controllers/accounts_controller.py', actions:['validate() / calculate_taxes_and_totals()','get_gl_dict() / make_gl_entries()','付款计划、预扣税、会计维度'], writes:[]}},
+    {id:'c-stkctrl', kind:'engine', tone:'engine', x:324, y:364, w:272, h:94, tag:'controllers/', t:'StockController', s:'库存记帐 · 继承 AccountsController', name:'StockController',
+      detail:{kind:'共享控制器 · controllers/stock_controller.py', desc:'库存规则基类：SLE 组装、估值与结存计算、序列批号绑定、负库存校验、与 GL 的联动；继承 AccountsController，因此库存单据天然拥有会计能力。', path:'erpnext/controllers/stock_controller.py', actions:['make_sl_entries() / get_sl_entries()','get_gl_entries() / make_gl_entries()','repost_future_sle_and_gle()'], writes:[]}},
+    {id:'c-status', kind:'engine', tone:'engine', x:612, y:364, w:272, h:94, tag:'controllers/', t:'StatusUpdater', s:'源单数量 / 状态回写（Document）', name:'StatusUpdater 状态更新器',
+      detail:{kind:'共享控制器 · controllers/status_updater.py', desc:'StatusUpdater 本身是一个 DocType（Document），被各单据控制器组合使用：按配置回写源单的数量、百分比与状态，并校验是否超交。', path:'erpnext/controllers/status_updater.py', actions:['update_prevdoc_status()','update_qty() / get_status() / set_status()','check_overflow_with_allowance() 超容差校验'], writes:[]}},
+    {id:'c-taxes', kind:'engine', tone:'engine', x:900, y:364, w:272, h:94, tag:'controllers/', t:'TaxesAndTotals', s:'税费与合计计算', name:'TaxesAndTotals 税费计算',
+      detail:{kind:'共享控制器 · controllers/taxes_and_totals.py', desc:'税费与合计计算：Taxes and Charges 展开、折扣、含税/不含税换算、舍入等，被 SellingController / BuyingController 复用。', path:'erpnext/controllers/taxes_and_totals.py', actions:['calculate_taxes_and_totals()','处理逐行税与单据级税','同时提供其他服务类：ItemClose、ItemVariant、Queries'], writes:[]}},
+    /* 框架层 */
+    {id:'c-orm', kind:'doc', tone:'neutral', x:36, y:524, w:272, h:92, tag:'frappe/frappe', t:'ORM & 数据库', s:'Document / db / Model / patches', name:'Frappe ORM',
+      detail:{kind:'框架层 · frappe/frappe', desc:'Frappe 提供 ORM、DocType 元数据管理、数据库迁移（patches）与多租户（site）机制；ERPNext 的每个 DocType 对应数据库中的 tab<DocType> 表。', path:'frappe/frappe（需另行克隆）', actions:['frappe.get_doc() / frappe.new_doc()','frappe.db / Query Builder','patches.txt 管理迁移'], writes:[]}},
+    {id:'c-life', kind:'doc', tone:'neutral', x:324, y:524, w:272, h:92, tag:'frappe/frappe', t:'生命周期钩子', s:'validate → on_submit → on_cancel', name:'Document 生命周期',
+      detail:{kind:'框架层 · 生命周期', desc:'Frappe Document 的保存、提交、取消会按顺序调用钩子：保存 validate → before_save → on_update；提交 before_submit → on_submit → on_update；取消 before_cancel → on_cancel → on_update。', path:'frappe/frappe/model/document.py', actions:['docstatus：0 草稿 / 1 提交 / 2 取消','提交后字段只读，除非 allow_on_submit','amend 生成 amended_from 关联的新草稿'], writes:[]}},
+    {id:'c-perm', kind:'doc', tone:'neutral', x:612, y:524, w:272, h:92, tag:'frappe/frappe', t:'权限与工作流', s:'角色权限 / Workflow / 通知 / 授权控制', name:'权限、工作流与通知',
+      detail:{kind:'框架层 · 权限与流程', desc:'Frappe 提供角色权限、用户权限（公司/仓库限制）、Workflow 工作流、Notification 通知；ERPNext 在此之上增加 Authorization Control 与 SLA 等业务约束。', path:'erpnext/setup · hooks.py', actions:['Role Permission / User Permission','Workflow 状态机','Notification / Authorization Control'], writes:[]}},
+    {id:'c-jobs', kind:'doc', tone:'neutral', x:900, y:524, w:272, h:92, tag:'frappe/frappe', t:'后台任务与 API', s:'scheduler / RQ 队列 / REST / Desk UI', name:'后台任务与接口',
+      detail:{kind:'框架层 · 任务与接口', desc:'ERPNext 通过 hooks.py 注册 scheduler_events（每日/每小时等）与后台作业；Frappe 提供 RQ 队列、REST API、Desk 与 Portal 页面。', path:'erpnext/hooks.py', actions:['scheduler_events：定时任务','Repost Item Valuation 等异步队列','REST API / Desk / Portal'], writes:[]}}
+  ],
+  edges:[]
+};
+
+/* =========================================================
+   4. 详情面板 / 交互
+   ========================================================= */
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function renderInspector(viewId, nodeId){
+  const spec = CHARTS[viewId];
+  const box = document.getElementById('insp-' + viewId);
+  if(!spec || !box) return;
+  const n = spec.nodes.filter(function(x){ return x.id === nodeId; })[0];
+  if(!n){
+    box.innerHTML = '<div class="insp-empty">点击左侧流程图中的任意节点，这里会显示它的源码位置、关键动作与写入的台账。</div>';
+    return;
+  }
+  const d = n.detail || {};
+  const tone = TONES[d.tone || n.tone || 'neutral'] || TONES.neutral;
+  const title = d.name || n.name || n.t;
+  let html = '';
+  html += '<div class="insp-eyebrow"><span class="insp-dot" style="background:' + tone.solid + '"></span>' + esc(d.kind || '') + '</div>';
+  html += '<h3>' + esc(title) + '</h3>';
+  if(d.desc) html += '<p class="insp-desc">' + esc(d.desc) + '</p>';
+  if(d.path) html += '<div class="insp-block"><div class="k">源码位置</div><code class="insp-path">' + esc(d.path) + '</code></div>';
+  if(d.actions && d.actions.length){
+    html += '<div class="insp-block"><div class="k">关键动作 / 字段</div><ul class="insp-list">';
+    d.actions.forEach(function(a){ html += '<li>' + esc(a) + '</li>'; });
+    html += '</ul></div>';
+  }
+  if(d.writes !== undefined){
+    html += '<div class="insp-block"><div class="k">写入 / 影响的台账</div><div class="insp-chips">';
+    if(d.writes.length === 0){ html += '<span class="chip-w muted">无 · 不写台账</span>'; }
+    else { d.writes.forEach(function(w){ html += '<span class="chip-w">' + esc(w) + '</span>'; }); }
+    html += '</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+function buildLegend(container){
+  const lg = document.createElement('div');
+  lg.className = 'legend';
+  lg.innerHTML =
+    '<span class="lg-item"><i class="sw sw-doc"></i>业务单据</span>' +
+    '<span class="lg-item"><i class="sw sw-eng"></i>控制器 / 方法 / 机制</span>' +
+    '<span class="lg-item"><i class="sw sw-led"></i>台账（只追加）</span>' +
+    '<span class="lg-item"><i class="sw sw-note"></i>派生 / 报表 / 校验</span>' +
+    '<span class="lg-item"><i class="lg-arrow">→</i>数据或动作流转</span>' +
+    '<span class="lg-hint">点击任意节点查看源码位置与关键动作</span>';
+  container.appendChild(lg);
+}
+
+const VIEWS = ['overview','sales','buying','stock','mfg','accounts','code'];
+
+function bindNodes(container, viewId){
+  container.querySelectorAll('.node').forEach(function(g){
+    function go(){
+      container.querySelectorAll('.node.sel').forEach(function(x){ x.classList.remove('sel'); });
+      g.classList.add('sel');
+      renderInspector(viewId, g.getAttribute('data-id'));
+      if(window.matchMedia('(max-width:1160px)').matches){
+        const box = document.getElementById('insp-' + viewId);
+        if(box){ const r = box.getBoundingClientRect(); if(r.top > window.innerHeight - 80){ box.scrollIntoView({behavior:'smooth', block:'nearest'}); } }
+      }
+    }
+    g.addEventListener('click', go);
+    g.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); }
+    });
+  });
+}
+
+function activate(viewId, updateHash){
+  if(VIEWS.indexOf(viewId) === -1) viewId = 'overview';
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('active', v.id === 'view-' + viewId); });
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-view') === viewId); });
+  if(updateHash && location.hash.slice(1) !== viewId){
+    try { history.replaceState(null, '', '#' + viewId); } catch(err){ location.hash = viewId; }
+  }
+  window.scrollTo(0, 0);
+}
+
+/* 初始化 */
+VIEWS.forEach(function(id){
+  const spec = CHARTS[id];
+  const canvas = document.getElementById('chart-' + id);
+  if(!spec || !canvas) return;
+  buildChart(canvas, spec, 'c-' + id);
+  buildLegend(canvas.parentElement);
+  bindNodes(canvas, id);
+  const first = spec.default || spec.nodes[0].id;
+  const target = canvas.querySelector('.node[data-id="' + first + '"]');
+  if(target) target.classList.add('sel');
+  renderInspector(id, first);
+});
+
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click', function(){ activate(tab.getAttribute('data-view'), true); });
+});
+window.addEventListener('hashchange', function(){ activate(location.hash.slice(1), false); });
+if(location.hash.slice(1)){ activate(location.hash.slice(1), false); }
+</script>
+</body>
+</html>

@@ -40,7 +40,7 @@ def create_backup_zip() -> bytes:
 
         manifest = {
             "product": "AccuCount",
-            "version": "0.2.2",
+            "version": "0.6.0",
             "created_at": now.isoformat(timespec="seconds"),
             "database": "accucount.db",
             "note": "恢复时请先停止服务并备份现有 data 目录，再用本文件替换 cnerp.db。",
@@ -51,7 +51,9 @@ def create_backup_zip() -> bytes:
 2. .secret 用于登录令牌签名，恢复时应与新数据库一起放回 data 目录。
 3. 恢复前请停止 AccuCount 服务，并先备份现有 data 目录。
 4. 将 accucount.db 重命名为 cnerp.db，替换 data 目录中的旧文件。
-5. 启动服务后检查登录、凭证数量与报表是否正常。
+5. 如备份包含 intake/ 目录（AI 票据附件），一并复制到 data/intake/。
+6. 如备份包含 feishu_config.json（飞书渠道配置，含 App Secret），放回 data 目录后重启服务即可恢复飞书收票。
+7. 启动服务后检查登录、凭证数量与报表是否正常。
 """
 
         out = io.BytesIO()
@@ -62,4 +64,12 @@ def create_backup_zip() -> bytes:
             secret = DATA_DIR / ".secret"
             if secret.exists():
                 zf.write(secret, ".secret")
+            feishu_cfg = DATA_DIR / "feishu_config.json"
+            if feishu_cfg.exists():
+                zf.write(feishu_cfg, "feishu_config.json")
+            intake_dir = DATA_DIR / "intake"
+            if intake_dir.exists():
+                for path in sorted(intake_dir.rglob("*")):
+                    if path.is_file():
+                        zf.write(path, f"data/intake/{path.relative_to(intake_dir).as_posix()}")
         return out.getvalue()
