@@ -60,11 +60,11 @@ export default function InventoryWarehouses({ invMeta, reload, readOnly }) {
   return (
     <div>
       <div className="inv-toolbar">
-        <span style={{ fontSize: 12, color: '#667085' }}>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
           仓库是库存流水的核算维度；在制品仓（WIP）与委外仓将在制造 / 委外阶段启用
         </span>
         <Space>
-          <Button size="small" icon={<ReloadOutlined />} onClick={reload} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新仓库档案" onClick={reload} />
           {!readOnly ? <Button size="small" type="primary" icon={<PlusOutlined />} onClick={openNew}>新增仓库</Button> : null}
         </Space>
       </div>
@@ -96,7 +96,7 @@ export default function InventoryWarehouses({ invMeta, reload, readOnly }) {
             <Select options={kinds.map((k) => ({ value: k.value, label: k.label }))} />
           </Form.Item>
           <Form.Item name="enabled" label="启用" valuePropName="checked">
-            <Switch />
+            <Switch aria-label="启用状态" />
           </Form.Item>
           <Form.Item name="remark" label="备注">
             <Input.TextArea rows={2} />

@@ -47,8 +47,8 @@ export default function BalanceSheet() {
         <div style={{ fontSize: 12, lineHeight: 1.8 }}>
           <div>资产总计：<b className="mono-num">{fmt(data.total_assets)}</b> 元</div>
           <div>负债和所有者权益总计：<b className="mono-num">{fmt(data.total_liab_equity)}</b> 元</div>
-          <div>差额：<b className="mono-num" style={{ color: '#b42318' }}>{fmt(data.diff)}</b> 元</div>
-          <div style={{ marginTop: 8, color: '#526579' }}>
+          <div>差额：<b className="mono-num" style={{ color: 'var(--danger)' }}>{fmt(data.diff)}</b> 元</div>
+          <div style={{ marginTop: 8, color: 'var(--muted)' }}>
             {data.diff_matches_unclosed_profit
               ? `差额与未结转损益 ${fmt(data.unclosed_profit)} 元一致，请执行“一键结账”。`
               : '差额与未结转损益不一致，请检查未审核凭证、科目类别或报表公式。'}
@@ -79,7 +79,7 @@ export default function BalanceSheet() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">资产负债表</div>
+          <h1 className="page-title">资产负债表</h1>
           <div className="page-desc">会小企 01 表 · {reportLabel(sel)}</div>
         </div>
         <Space>
@@ -139,13 +139,13 @@ export default function BalanceSheet() {
                     <td style={{ paddingLeft: 8 + (L?.indent || 0) * 12 }}>
                       {L?.top ? <b>{L.label}</b> : L?.label || ''}
                     </td>
-                    <td style={{ textAlign: 'center', color: '#6b7280', fontSize: 12 }}>{L?.no ?? ''}</td>
+                    <td style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 12 }}>{L?.no ?? ''}</td>
                     <td className="amt">{L?.value ? fmt(L.value) : ''}</td>
                     <td className="amt">{L?.value_begin ? fmt(L.value_begin) : ''}</td>
                     <td style={{ paddingLeft: 8 + (R?.indent || 0) * 12 }}>
                       {R?.top ? <b>{R.label}</b> : R?.label || ''}
                     </td>
-                    <td style={{ textAlign: 'center', color: '#6b7280', fontSize: 12 }}>{R?.no ?? ''}</td>
+                    <td style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 12 }}>{R?.no ?? ''}</td>
                     <td className="amt">{R?.value ? fmt(R.value) : ''}</td>
                     <td className="amt">{R?.value_begin ? fmt(R.value_begin) : ''}</td>
                   </tr>
@@ -155,7 +155,7 @@ export default function BalanceSheet() {
           </table>
           </div>
 
-          <div style={{ marginTop: 10, fontSize: 11, color: '#9ca3af' }}>空白表示无余额。季报取季末月期末时点数。</div>
+          <div style={{ marginTop: 10, fontSize: 11, color: 'var(--muted-soft)' }}>空白表示无余额。季报取季末月期末时点数。</div>
         </div>
       </Card>
     </div>

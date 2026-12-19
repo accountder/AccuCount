@@ -238,7 +238,7 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
           <Tag color={r.auto_entry ? 'purple' : 'blue'} style={{ marginInlineEnd: 0 }}>
             {r.auto_entry ? '合并开票' : '来源单下推'}
           </Tag>
-          {r.ref_entry_doc_no ? <div className="mono-num" style={{ fontSize: 11, color: '#98a2b3' }}>{r.ref_entry_doc_no}</div> : null}
+          {r.ref_entry_doc_no ? <div className="mono-num" style={{ fontSize: 11, color: 'var(--muted-soft)' }}>{r.ref_entry_doc_no}</div> : null}
         </div>
       ),
     },
@@ -248,7 +248,7 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
       render: (v, r) => (
         <div>
           <b className="mono-num">{money(v)}</b>
-          <div style={{ fontSize: 11, color: '#98a2b3', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 11, color: 'var(--muted-soft)', whiteSpace: 'nowrap' }}>
             不含税 {money(r.totals?.net)} · 税 {money(r.totals?.tax)}
           </div>
         </div>
@@ -260,7 +260,7 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
         <div>
           <PayStatusTag status={r.payment_status} label={r.payment_status_label} />
           {r.status === 'submitted' && r.payment_status !== 'paid' ? (
-            <div style={{ fontSize: 11, color: '#98a2b3' }}>未结 <span className="mono-num">{money(r.unpaid_amount)}</span></div>
+            <div style={{ fontSize: 11, color: 'var(--muted-soft)' }}>未结 <span className="mono-num">{money(r.unpaid_amount)}</span></div>
           ) : null}
         </div>
       ),
@@ -279,21 +279,21 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'submitted' && Number(r.unpaid_amount) > 0 ? (
-            <a style={{ color: '#1f4f7a' }} onClick={() => onPayInvoice?.(r)}>去{kind === 'purchase' ? '付款' : '收款'}</a>
+            <a style={{ color: 'var(--brand)' }} onClick={() => onPayInvoice?.(r)}>去{kind === 'purchase' ? '付款' : '收款'}</a>
           ) : null}
           {!readOnly && r.status === 'submitted' && (r.red_remaining_lines || []).length > 0 ? (
             <Popconfirm title="下推红字发票草稿？" description="按原发票未红冲金额生成红字草稿，可在「红字发票」页签调整并提交。" onConfirm={() => onRedInvoice?.(r)}>
-              <a style={{ color: '#c0392b' }}>红字</a>
+              <a style={{ color: 'var(--danger)' }}>红字</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'submitted' ? (
             <Popconfirm title={`取消${KL.invoice}？`} description="关联凭证须先反审核；合并开票会同时作废自动生成的库存单。" onConfirm={() => doCancel(r)}>
-              <a style={{ color: '#b45309' }}>取消</a>
+              <a style={{ color: 'var(--warning)' }}>取消</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'draft' ? (
             <Popconfirm title="删除草稿？" onConfirm={() => doDelete(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -310,7 +310,7 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
       <div className="inv-toolbar">
         <Space wrap size={8}>
           <Input
-            size="small" allowClear prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            size="small" allowClear prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="发票号" style={{ width: 170 }}
             value={qInput} onChange={(e) => setQInput(e.target.value)}
             onPressEnter={() => { setQ(qInput); load(qInput, filters) }}
@@ -328,7 +328,7 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
             onChange={(v) => setFilters((f) => ({ ...f, period: v }))}
             options={(tm?.periods || []).map((p) => ({ value: p.code, label: p.code }))}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load()} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新购销发票" onClick={() => load()} />
         </Space>
         <Space>
           {!readOnly ? (
@@ -403,7 +403,7 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
             )}
           </Space.Compact>
           {effectiveMode === 'entry' ? (
-            <div style={{ marginBottom: 8, fontSize: 12, color: '#667085' }}>
+            <div style={{ marginBottom: 8, fontSize: 12, color: 'var(--muted)' }}>
               {KL.partner}：<b>{
                 editing
                   ? editing.partner_name
@@ -481,7 +481,7 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
                   <Space size={6} wrap>
                     <PayStatusTag status={detail.payment_status} label={detail.payment_status_label} />
                     {detail.status === 'submitted' ? (
-                      <span style={{ fontSize: 12, color: '#667085' }}>
+                      <span style={{ fontSize: 12, color: 'var(--muted)' }}>
                         已结 <span className="mono-num">{money(detail.paid_amount)}</span> / 未结 <span className="mono-num">{money(detail.unpaid_amount)}</span>
                       </span>
                     ) : null}

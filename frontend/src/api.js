@@ -50,6 +50,8 @@ export const api = {
   auditLogs: (p) => http.get('/audit-logs', { params: p }).then((r) => r.data),
   downloadBackup: () => http.get('/admin/backup', { responseType: 'blob' }).then((r) => r.data),
   meta: () => http.get('/meta').then((r) => r.data),
+  modules: () => http.get('/modules').then((r) => r.data),
+  setModule: (code, enabled) => http.put(`/modules/${encodeURIComponent(code)}`, { enabled }).then((r) => r.data),
   updateCompany: (p) => http.put('/company', p).then((r) => r.data),
 
   accounts: (p) => http.get('/accounts', { params: p }).then((r) => r.data),

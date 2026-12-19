@@ -155,7 +155,7 @@ export function PartnerSelect({
         onCancel={() => setModalOpen(false)}
         onOk={submit}
       >
-        <div style={{ marginBottom: 10, fontSize: 12, color: '#667085' }}>
+        <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--muted)' }}>
           保存后自动归入「{label}」档案并选中当前单据，不会丢失已填写内容。
         </div>
         <Form form={form} layout="vertical" size="small">
@@ -288,7 +288,7 @@ export function ItemSelect({
         onCancel={() => setModalOpen(false)}
         onOk={submit}
       >
-        <div style={{ marginBottom: 10, fontSize: 12, color: '#667085' }}>
+        <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--muted)' }}>
           存货科目由系统按类别自动匹配（原材料→1403.01、库存商品→1405.01 等），保存后可在「库存管理 → 存货档案」继续完善。
         </div>
         <Form form={form} layout="vertical" size="small">
@@ -415,7 +415,7 @@ export function WarehouseSelect({
         onCancel={() => setModalOpen(false)}
         onOk={submit}
       >
-        <div style={{ marginBottom: 10, fontSize: 12, color: '#667085' }}>
+        <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--muted)' }}>
           {fixedKind
             ? `将创建类型为「${kindLabel}」的仓库并自动选中当前单据。`
             : '保存后自动选中当前单据；如原料仓 / 成品仓请选普通仓，生产领料转入的在制品仓请选在制品仓。'}

@@ -85,7 +85,7 @@ export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
           <div>累计应纳税所得额：<b>{fmt(preview?.taxable_income)}</b> 元</div>
           <div>实际税负：<b>{((preview?.effective_rate || 0) / 100).toFixed(2)}%</b></div>
           <div>本季度应计提：<b>{fmt(preview?.current_accrual)}</b> 元</div>
-          <div style={{ color: '#6b7280', fontSize: 12 }}>凭证按未审核草稿生成，审核后才进入账簿。</div>
+          <div style={{ color: 'var(--muted)', fontSize: 12 }}>凭证按未审核草稿生成，审核后才进入账簿。</div>
         </div>
       ),
       okText: preview?.current_accrual < 0 ? '生成冲回凭证' : '生成凭证',
@@ -157,7 +157,7 @@ export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
               title={<span><CheckCircleOutlined /> 季度所得税试算</span>}
               extra={preview.small_micro ? <Tag color="green">小型微利企业 · 5%</Tag> : <Tag color="orange">标准税率 · 25%</Tag>}>
               {preview.existing_voucher ? (
-                <Alert type="success" showIcon style={{ marginBottom: 12, background: '#eef8f2', borderColor: '#cce8d8' }}
+                <Alert type="success" showIcon style={{ marginBottom: 12, background: 'var(--success-soft)', borderColor: '#c4ded2' }}
                   message={`本季度已生成企业所得税凭证 ${preview.existing_voucher.no}`} />
               ) : null}
               <div className="income-tax-formula">
@@ -169,7 +169,7 @@ export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
                 <Card size="small" bordered={false}><Statistic title="实际税负" value={(preview.effective_rate || 0) / 100} precision={2} suffix="%" /></Card>
                 <Card size="small" bordered={false}><Statistic title="累计应纳所得税" value={preview.cumulative_tax} precision={2} /></Card>
                 <Card size="small" bordered={false}><Statistic title="以前季度已计提" value={preview.previous_accrued} precision={2} /></Card>
-                <Card size="small" bordered={false}><Statistic title="本季度应计提" value={preview.current_accrual} precision={2} valueStyle={{ color: preview.current_accrual < 0 ? '#1a7f45' : '#b42318' }} /></Card>
+                <Card size="small" bordered={false}><Statistic title="本季度应计提" value={preview.current_accrual} precision={2} valueStyle={{ color: preview.current_accrual < 0 ? 'var(--success)' : 'var(--danger)' }} /></Card>
               </div>
               <div className="income-tax-conditions">
                 {conditionRows.map((x) => <Tag key={x.key} color={x.ok ? 'green' : 'red'}>{x.label}</Tag>)}

@@ -118,7 +118,7 @@ export default function Partners() {
         <Space size={6}>
           <a onClick={() => openEdit(r)}>编辑</a>
           <Popconfirm title="确定删除？有凭证引用的不能删" onConfirm={() => remove(r)}>
-            <a style={{ color: '#c0392b' }}>删除</a>
+            <a style={{ color: 'var(--danger)' }}>删除</a>
           </Popconfirm>
         </Space>
       ),
@@ -131,7 +131,7 @@ export default function Partners() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">往来单位</div>
+          <h1 className="page-title">往来单位</h1>
           <div className="page-desc">
             客户与供应商档案 · 名称会作为凭证辅助核算的取值，改了名称历史凭证不会自动跟着改
           </div>
@@ -147,7 +147,7 @@ export default function Partners() {
             onChange={(e) => setQ(e.target.value)}
             onPressEnter={load}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={load} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新往来单位" onClick={load} />
           {!readOnly ? (
             <Button size="small" type="primary" icon={<PlusOutlined />} onClick={openNew}>
               新增
@@ -241,13 +241,13 @@ export default function Partners() {
             </Form.Item>
           </Space.Compact>
           <Form.Item name="enabled" label="启用" valuePropName="checked">
-            <Switch />
+            <Switch aria-label="启用状态" />
           </Form.Item>
           <Form.Item name="remark" label="备注">
             <Input.TextArea rows={2} />
           </Form.Item>
         </Form>
-        <div style={{ fontSize: 12, color: '#9ca3af', marginTop: -8 }}>
+        <div style={{ fontSize: 12, color: 'var(--muted-soft)', marginTop: -8 }}>
           当前账套：{meta?.company?.name}
         </div>
       </Drawer>

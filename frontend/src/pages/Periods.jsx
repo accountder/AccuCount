@@ -276,7 +276,7 @@ export default function Periods() {
       <div>
         <div className="page-head">
           <div>
-            <div className="page-title">期末处理</div>
+            <h1 className="page-title">期末处理</h1>
             <div className="page-desc">所有会计期间均已结账。</div>
           </div>
         </div>
@@ -312,7 +312,7 @@ export default function Periods() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">期末处理</div>
+          <h1 className="page-title">期末处理</h1>
           <div className="page-desc">
             只处理当前待结账期间 · {currentPeriod} · 共录入凭证 {summary?.total_vouchers || 0} 张
           </div>
@@ -351,7 +351,7 @@ export default function Periods() {
           <div><span>待审核</span><b className={counts.draft ? 'warn' : ''}>{counts.draft || 0}</b></div>
           <div><span>作废</span><b>{counts.void || 0}</b></div>
           <div className="period-close-progress">
-            <Progress type="circle" size={46} percent={progress} strokeColor="#1f5f9b" />
+            <Progress type="circle" size={46} percent={progress} strokeColor="#1c4d5c" />
             <span>期末完成度</span>
           </div>
         </div>

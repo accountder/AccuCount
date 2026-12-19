@@ -261,7 +261,7 @@ export default function VoucherDrafts({ aiMeta }) {
                 </Space>
               ) : detail.voucher_id ? (
                 <Space>
-                  <CheckCircleOutlined style={{ color: '#1d7a4f' }} />
+                  <CheckCircleOutlined style={{ color: 'var(--success)' }} />
                   <span>已生成凭证 {detail.voucher_no}（{VOUCHER_STATUS[detail.voucher_status] || detail.voucher_status || '待审核'}）</span>
                 </Space>
               ) : (

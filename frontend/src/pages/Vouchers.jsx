@@ -56,14 +56,14 @@ function LinePanel({ v }) {
         {v.lines.map((l, i) => (
           <tr key={l.id || i}>
             <td>
-              <span style={{ color: '#b0b6bf', marginRight: 6, fontSize: 11 }}>{i + 1}</span>
+              <span style={{ color: 'var(--muted-soft)', marginRight: 6, fontSize: 11 }}>{i + 1}</span>
               {l.summary}
             </td>
             <td>
-              <span className="mono-num" style={{ color: '#6b7280', marginRight: 6 }}>{l.account_code}</span>
+              <span className="mono-num" style={{ color: 'var(--muted)', marginRight: 6 }}>{l.account_code}</span>
               {l.account_name}
               {l.aux_name || l.tax_rate ? (
-                <span style={{ fontSize: 11, color: '#9ca3af', marginLeft: 8 }}>
+                <span style={{ fontSize: 11, color: 'var(--muted-soft)', marginLeft: 8 }}>
                   {l.aux_name}
                   {l.tax_rate ? ` · ${l.tax_rate / 100}%` : ''}
                 </span>
@@ -101,6 +101,7 @@ export default function Vouchers() {
   const [busy, setBusy] = useState(false)
   const [copyOpen, setCopyOpen] = useState(false)
   const [copyTarget, setCopyTarget] = useState(null)
+  const [reloadNonce, setReloadNonce] = useState(0)
   const nav = useNavigate()
   const { message, modal } = AntApp.useApp()
 
@@ -143,7 +144,15 @@ export default function Vouchers() {
 
   useEffect(() => {
     load()
-  }, [pf, pt, status, page, expandAll])
+  }, [pf, pt, status, page, expandAll, reloadNonce])
+
+  const hasVoucherFilter = Boolean(status || q)
+  const clearVoucherFilter = () => {
+    setStatus(undefined)
+    setQ('')
+    setPage(1)
+    setReloadNonce((n) => n + 1)
+  }
 
   const pickPeriod = (which, v) => {
     let nextFrom = pf
@@ -260,7 +269,7 @@ export default function Vouchers() {
       content: (
         <div style={{ fontSize: 13, lineHeight: 1.9 }}>
           按凭证日期重排为 记-0001、记-0002… 的连续编号。
-          <div style={{ color: '#6b7280', fontSize: 12, marginTop: 4 }}>
+          <div style={{ color: 'var(--muted)', fontSize: 12, marginTop: 4 }}>
             作废凭证仍占号（保留痕迹），只有真正删掉的号会被补上。
           </div>
         </div>
@@ -346,7 +355,7 @@ export default function Vouchers() {
             状态为「未审核」，复制后可以改日期和金额。
           </div>
           {isClosed(r.period) ? (
-            <div style={{ color: '#6b7280', fontSize: 12, marginTop: 6 }}>
+            <div style={{ color: 'var(--muted)', fontSize: 12, marginTop: 6 }}>
               原凭证所在的 {r.period} 已结账，不能直接修改，只能这样在新期间重做。
             </div>
           ) : null}
@@ -403,7 +412,7 @@ export default function Vouchers() {
         isAll || pf !== pt ? (
           <div>
             {v}
-            <div style={{ fontSize: 11, color: '#9ca3af' }}>{r.period}</div>
+            <div style={{ fontSize: 11, color: 'var(--muted-soft)' }}>{r.period}</div>
           </div>
         ) : (
           v
@@ -452,12 +461,12 @@ export default function Vouchers() {
             ) : null}
             {menu.items.length ? (
               <Dropdown menu={menu} trigger={['click']} placement="bottomRight">
-                <Button type="text" size="small" icon={<MoreOutlined />} />
+                <Button type="text" size="small" aria-label="更多操作" icon={<MoreOutlined />} />
               </Dropdown>
             ) : null}
             {closed ? (
               <Tooltip title={`${r.period} 已结账，凭证锁定`}>
-                <span style={{ color: '#98a2b3', fontSize: 12 }}>🔒</span>
+                <span style={{ color: 'var(--muted-soft)', fontSize: 12 }}>🔒</span>
               </Tooltip>
             ) : null}
           </Space>
@@ -474,14 +483,14 @@ export default function Vouchers() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">凭证</div>
+          <h1 className="page-title">凭证</h1>
           <div className="page-desc">
             {isAll ? '全部期间' : pf === pt ? `会计期间 ${pf}` : `${pf || '最早'} 至 ${pt || '最新'}`}
             {' · '}审核后即进入账簿与报表 · 点行首箭头可展开分录
           </div>
         </div>
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={load} loading={busy} />
+          <Button icon={<ReloadOutlined />} aria-label="刷新凭证列表" onClick={load} loading={busy} />
           <Dropdown menu={moreMenu} trigger={['click']}>
             <Button icon={<DownOutlined />}>更多</Button>
           </Dropdown>
@@ -494,14 +503,14 @@ export default function Vouchers() {
       </div>
 
       <div className="filter-bar">
-        <span className="lb">会计期间</span>
+        <span className="lb">期间</span>
         <Select
           value={pf}
           onChange={(v) => pickPeriod('from', v)}
           options={periodOptions}
           placeholder="不限"
           allowClear
-          style={{ width: 136 }}
+          style={{ width: 112 }}
           size="small"
         />
         <span className="lb">至</span>
@@ -511,18 +520,18 @@ export default function Vouchers() {
           options={periodOptions}
           placeholder="不限"
           allowClear
-          style={{ width: 136 }}
+          style={{ width: 112 }}
           size="small"
         />
-        <span className="lb">快捷查询</span>
+        <span className="lb">快捷</span>
         <Select
           value={quickPeriod}
           onChange={pickQuickPeriod}
           options={periodOptions}
-          placeholder="选择单期"
+          placeholder="单期"
           allowClear
           showSearch
-          style={{ width: 150 }}
+          style={{ width: 118 }}
           size="small"
         />
         <Button size="small" onClick={() => { setQuickPeriod(null); setPf(null); setPt(null); setPage(1) }}>
@@ -533,7 +542,7 @@ export default function Vouchers() {
           allowClear
           placeholder="状态"
           size="small"
-          style={{ width: 104 }}
+          style={{ width: 96 }}
           value={status}
           onChange={(v) => {
             setStatus(v)
@@ -545,15 +554,15 @@ export default function Vouchers() {
           placeholder="搜索摘要或往来单位"
           allowClear
           size="small"
-          style={{ width: 200 }}
+          style={{ width: 176 }}
           onSearch={(v) => {
             setQ(v)
             setPage(1)
             setTimeout(load, 0)
           }}
         />
-        <span className="lb">展开分录</span>
-        <Switch size="small" checked={expandAll} onChange={setExpandAll} />
+        <span className="lb">展开</span>
+        <Switch size="small" checked={expandAll} onChange={setExpandAll} aria-label="展开全部分录" />
       </div>
 
       {curClosed ? (
@@ -576,8 +585,8 @@ export default function Vouchers() {
           style={{
             marginBottom: 10,
             padding: '6px 12px',
-            background: '#eef4fd',
-            border: '1px solid #cfe0f7',
+            background: 'var(--brand-soft)',
+            border: '1px solid #c2d7db',
             borderRadius: 4,
             display: 'flex',
             alignItems: 'center',
@@ -606,6 +615,22 @@ export default function Vouchers() {
           loading={loading}
           columns={visibleColumns}
           dataSource={rows}
+          locale={{
+            emptyText: (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={hasVoucherFilter ? '当前筛选条件下没有凭证' : '这个期间还没有凭证'}
+              >
+                {hasVoucherFilter ? (
+                  <Button size="small" onClick={clearVoucherFilter}>清空筛选</Button>
+                ) : !readOnly ? (
+                  <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => nav('/vouchers/new')}>
+                    录入第一张凭证
+                  </Button>
+                ) : null}
+              </Empty>
+            ),
+          }}
           scroll={{ x: 760 }}
           rowSelection={readOnly ? undefined : { selectedRowKeys: selected, onChange: setSelected }}
           expandable={{
@@ -618,7 +643,7 @@ export default function Vouchers() {
               r.lines ? (
                 <LinePanel v={r} />
               ) : (
-                <div style={{ padding: '6px 0', color: '#9ca3af', fontSize: 12 }}>加载分录…</div>
+                <div style={{ padding: '6px 0', color: 'var(--muted-soft)', fontSize: 12 }}>加载分录…</div>
               ),
           }}
           pagination={{
@@ -654,7 +679,7 @@ export default function Vouchers() {
             .filter((p) => p.status === 'open')
             .map((p) => ({ value: p.code, label: p.code }))}
         />
-        <div style={{ color: '#9ca3af', fontSize: 12, marginTop: 8 }}>
+        <div style={{ color: 'var(--muted-soft)', fontSize: 12, marginTop: 8 }}>
           只列出未结账的期间。已结账的月份需要先反结账才能复制进去。
         </div>
       </Modal>

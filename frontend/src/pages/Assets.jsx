@@ -123,7 +123,7 @@ export default function Assets() {
           <div>
             本期应提 <b>{fmt(preview?.total)}</b> 元，涉及 {preview?.count} 项资产。
           </div>
-          <div style={{ fontSize: 12, color: '#6b7280', marginTop: 8 }}>
+          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>
             将生成一张折旧凭证（借 折旧费用 / 贷 累计折旧），并回写资产累计折旧。
           </div>
         </div>
@@ -210,7 +210,7 @@ export default function Assets() {
       render: (v, r) => (
         <div>
           <a onClick={() => openSchedule(r)}>{v}</a>
-          <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 1 }}>
+          <div style={{ fontSize: 11, color: 'var(--muted-soft)', marginTop: 1 }}>
             {r.category}
             {r.dept ? ` · ${r.dept}` : ''} · {r.dep_start_period} 起提 · 月提 {fmt(r.monthly_dep)}
           </div>
@@ -228,7 +228,7 @@ export default function Assets() {
     },
     {
       title: '折旧进度', dataIndex: 'progress', width: 96,
-      render: (v) => <Progress percent={Math.min(v, 100)} size="small" strokeColor="#1b57b0" />,
+      render: (v) => <Progress percent={Math.min(v, 100)} size="small" strokeColor="#1c4d5c" />,
     },
     {
       title: '状态', dataIndex: 'status', width: 72, align: 'center',
@@ -238,12 +238,12 @@ export default function Assets() {
       title: '', width: 132, align: 'right', fixed: 'right',
       render: (_, r) =>
         r.status === 'disposed' ? (
-          <span style={{ color: '#9ca3af', fontSize: 12 }}>{r.disposed_period} 处置</span>
+          <span style={{ color: 'var(--muted-soft)', fontSize: 12 }}>{r.disposed_period} 处置</span>
         ) : (
           <Space size={6}>
             <a onClick={() => openEdit(r)}>编辑</a>
             <a onClick={() => { setCap(r); capForm.setFieldsValue({ date: dayjs(r.in_service_date), credit_account_id: undefined, tax_rate: 0 }) }}>入账</a>
-            <a style={{ color: '#c0392b' }} onClick={() => { setDisp(r); dispForm.setFieldsValue({ income: 0, tax_rate: 1300 }) }}>
+            <a style={{ color: 'var(--danger)' }} onClick={() => { setDisp(r); dispForm.setFieldsValue({ income: 0, tax_rate: 1300 }) }}>
               处置
             </a>
           </Space>
@@ -259,14 +259,14 @@ export default function Assets() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">固定资产</div>
+          <h1 className="page-title">固定资产</h1>
           <div className="page-desc">
             当月增加次月起提 · 直线法/双倍余额递减/年数总和 · 本期末 {period}
           </div>
         </div>
         <Space>
           <PeriodSelect meta={meta} value={period} onChange={setPeriod} />
-          <Button size="small" icon={<ReloadOutlined />} onClick={load} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新固定资产" onClick={load} />
           {!readOnly && preview?.count > 0 && !posted ? (
             <Button size="small" type="primary" icon={<DollarOutlined />} loading={busy} onClick={doPost}>
               计提本期折旧 {fmt(preview.total)}
@@ -290,17 +290,17 @@ export default function Assets() {
           <Statistic title="固定资产原值" value={t.original || 0} precision={2} valueStyle={{ fontSize: 22 }} />
         </Card>
         <Card size="small" bordered={false} style={{ flex: 1 }}>
-          <Statistic title="累计折旧" value={t.accum || 0} precision={2} valueStyle={{ fontSize: 22, color: '#e08a00' }} />
+          <Statistic title="累计折旧" value={t.accum || 0} precision={2} valueStyle={{ fontSize: 22, color: 'var(--warning)' }} />
         </Card>
         <Card size="small" bordered={false} style={{ flex: 1 }}>
-          <Statistic title="账面净值" value={t.net || 0} precision={2} valueStyle={{ fontSize: 22, color: '#1b57b0' }} />
+          <Statistic title="账面净值" value={t.net || 0} precision={2} valueStyle={{ fontSize: 22, color: 'var(--brand)' }} />
         </Card>
         <Card size="small" bordered={false} style={{ flex: 1 }}>
           <Statistic
             title={posted ? `${period} 已提折旧` : `${period} 应提折旧`}
             value={posted ? preview?.posted_total || 0 : preview?.total || 0}
             precision={2}
-            valueStyle={{ fontSize: 22, color: '#1a7f45' }}
+            valueStyle={{ fontSize: 22, color: 'var(--success)' }}
           />
         </Card>
       </div>

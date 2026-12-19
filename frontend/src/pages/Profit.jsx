@@ -47,7 +47,7 @@ export default function Profit() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">利润表</div>
+          <h1 className="page-title">利润表</h1>
           <div className="page-desc">会小企 02 表 · {reportLabel(sel)}</div>
         </div>
         <Space>
@@ -84,7 +84,7 @@ export default function Profit() {
               {(data?.rows || []).map((r) => (
                 <tr key={r.key} className={r.bold ? 'bold' : ''}>
                   <td style={{ paddingLeft: 10 + (r.indent || 0) * 16 }}>{r.label}</td>
-                  <td style={{ textAlign: 'center', color: '#6b7280', fontSize: 12 }}>{r.no ?? ''}</td>
+                  <td style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 12 }}>{r.no ?? ''}</td>
                   <td className="amt">{r.value_ytd ? fmt(r.value_ytd) : ''}</td>
                   <td className="amt">{r.value ? fmt(r.value) : ''}</td>
                 </tr>
@@ -93,7 +93,7 @@ export default function Profit() {
           </table>
           </div>
 
-          <div style={{ marginTop: 10, fontSize: 11, color: '#9ca3af' }}>
+          <div style={{ marginTop: 10, fontSize: 11, color: 'var(--muted-soft)' }}>
             空白表示本期无发生额。{isQuarter ? '季报的「本季金额」为该季度三个月合计，「本年累计」为年初至季末。' : ''}
           </div>
         </div>

@@ -1,6 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
-  Alert, App as AntApp, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber,
+  Alert, App as AntApp, Button, Card, DatePicker, Descriptions, Drawer, Empty, Form, Input, InputNumber,
   Modal, Popconfirm, Select, Space, Statistic, Table, Tag,
 } from 'antd'
 import {
@@ -35,6 +35,8 @@ export default function InvoiceLedger({ aiMeta }) {
   const [manualForm] = Form.useForm()
   const [manualSaving, setManualSaving] = useState(false)
   const [genResult, setGenResult] = useState(null)
+
+  const hasActiveFilters = Object.values(filters || {}).some((v) => v !== undefined && v !== null && v !== '')
 
   const load = useCallback(async (q = query) => {
     setLoading(true)
@@ -349,13 +351,22 @@ export default function InvoiceLedger({ aiMeta }) {
           />
           <Button type="primary" onClick={applyFilters}>查询</Button>
           <Button onClick={resetFilters}>重置</Button>
-          <div style={{ flex: 1 }} />
           {!readOnly ? (
-            <Button icon={<PlusOutlined />} onClick={() => { manualForm.resetFields(); setManualOpen(true) }}>
+            <Button
+              icon={<PlusOutlined />}
+              style={{ marginLeft: 'auto' }}
+              onClick={() => { manualForm.resetFields(); setManualOpen(true) }}
+            >
               手工补录
             </Button>
           ) : null}
-          <Button icon={<ReloadOutlined />} onClick={() => load()}>刷新</Button>
+          <Button
+            icon={<ReloadOutlined />}
+            style={{ marginLeft: readOnly ? 'auto' : undefined }}
+            onClick={() => load()}
+          >
+            刷新
+          </Button>
         </div>
       </div>
 
@@ -393,6 +404,17 @@ export default function InvoiceLedger({ aiMeta }) {
           loading={loading}
           columns={columns}
           dataSource={data.rows || []}
+          locale={{
+            emptyText: (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={hasActiveFilters ? '当前筛选条件下没有发票' : '还没有发票记录'}>
+                {hasActiveFilters ? (
+                  <Button size="small" onClick={resetFilters}>清空筛选</Button>
+                ) : !readOnly ? (
+                  <Button size="small" type="primary" onClick={() => navigate('/ai/import')}>去批量导入发票</Button>
+                ) : null}
+              </Empty>
+            ),
+          }}
           scroll={{ x: 880 }}
           rowSelection={readOnly ? undefined : {
             selectedRowKeys: selectedKeys,

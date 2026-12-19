@@ -11,12 +11,15 @@ from fastapi import APIRouter, BackgroundTasks, Request
 from fastapi.responses import JSONResponse
 
 from .. import feishu_service
+from .. import modules as module_service
 
 router = APIRouter(prefix="/api/channels/feishu")
 
 
 @router.post("/events")
 async def feishu_events(request: Request, background_tasks: BackgroundTasks):
+    if not module_service.is_enabled("ai_tax.feishu"):
+        return JSONResponse({"detail": "飞书收票模块未启用"}, status_code=403)
     raw_body = await request.body()
     cfg = feishu_service.load_config()
     if not cfg.get("enabled"):

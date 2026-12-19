@@ -282,7 +282,7 @@ export default function InventoryEntries({ invMeta, reload, readOnly, period, me
     },
     {
       title: '明细', ellipsis: true,
-      render: (_, r) => <span style={{ color: '#475467', fontSize: 12 }}>{lineSummary(r.lines)}</span>,
+      render: (_, r) => <span style={{ color: 'var(--ink-soft)', fontSize: 12 }}>{lineSummary(r.lines)}</span>,
     },
     {
       title: '状态', dataIndex: 'status', width: 78,
@@ -291,11 +291,11 @@ export default function InventoryEntries({ invMeta, reload, readOnly, period, me
     {
       title: '凭证', width: 118,
       render: (_, r) => {
-        if (!r.voucher_no) return <span style={{ color: '#98a2b3' }}>—</span>
+        if (!r.voucher_no) return <span style={{ color: 'var(--muted-soft)' }}>—</span>
         return (
           <div>
             <a className="mono-num" onClick={() => nav(`/vouchers/${r.voucher_id}`)}>{r.voucher_no}</a>
-            <div style={{ fontSize: 11, color: '#98a2b3' }}>{VOUCHER_STATUS_LABEL[r.voucher_status] || r.voucher_status}</div>
+            <div style={{ fontSize: 11, color: 'var(--muted-soft)' }}>{VOUCHER_STATUS_LABEL[r.voucher_status] || r.voucher_status}</div>
           </div>
         )
       },
@@ -318,12 +318,12 @@ export default function InventoryEntries({ invMeta, reload, readOnly, period, me
               description="将追加反向流水；若关联凭证已审核需先反审核凭证。"
               onConfirm={() => doCancel(r)}
             >
-              <a style={{ color: '#b45309' }}>取消</a>
+              <a style={{ color: 'var(--warning)' }}>取消</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'draft' ? (
             <Popconfirm title="删除草稿？" onConfirm={() => doDelete(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -362,11 +362,11 @@ export default function InventoryEntries({ invMeta, reload, readOnly, period, me
             onChange={(v) => setFilters((f) => ({ ...f, period: v }))}
             options={periodOptions}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load(page, size)} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新库存单据" onClick={() => load(page, size)} />
         </Space>
         <Space>
           {(!invMeta?.items?.length || !invMeta?.warehouses?.length) ? (
-            <span style={{ fontSize: 12, color: '#b45309' }}>存货/仓库可在单据下拉底部直接新增</span>
+            <span style={{ fontSize: 12, color: 'var(--warning)' }}>存货/仓库可在单据下拉底部直接新增</span>
           ) : null}
           {!readOnly ? (
             <Button

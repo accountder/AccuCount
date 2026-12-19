@@ -342,7 +342,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
       render: (_, r) => (
         <div>
           <div><span className="mono-num">{r.item_code}</span> {r.item_name}</div>
-          <div style={{ fontSize: 11, color: '#98a2b3' }}>
+          <div style={{ fontSize: 11, color: 'var(--muted-soft)' }}>
             计划 {qtyText(r.qty)} {r.uom} · {r.bom_doc_no || '—'}
           </div>
         </div>
@@ -355,8 +355,8 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
         const pct = Number(r.qty) > 0 ? Math.min(100, Math.round((Number(s.completed_qty) || 0) * 100 / Number(r.qty))) : 0
         return (
           <div>
-            <Progress percent={pct} size="small" strokeColor={pct >= 100 ? '#1a9c6c' : '#1f5f9b'} showInfo={false} />
-            <div style={{ fontSize: 11, color: '#667085' }}>
+            <Progress percent={pct} size="small" strokeColor={pct >= 100 ? 'var(--success)' : 'var(--brand)'} showInfo={false} />
+            <div style={{ fontSize: 11, color: 'var(--muted)' }}>
               已完工 <span className="mono-num">{qtyText(s.completed_qty)}</span> / {qtyText(r.qty)} {r.uom}
             </div>
           </div>
@@ -370,7 +370,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
         return (
           <div>
             <b className="mono-num">{money(s.accumulated_cost)}</b>
-            <div style={{ fontSize: 11, color: '#98a2b3' }}>在产 {money(s.wip_cost)}</div>
+            <div style={{ fontSize: 11, color: 'var(--muted-soft)' }}>在产 {money(s.wip_cost)}</div>
           </div>
         )
       },
@@ -395,19 +395,19 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
           ) : null}
           {!readOnly && r.status === 'draft' ? (
             <Popconfirm title="删除工单草稿？" onConfirm={() => doDeleteOrder(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'in_progress' ? (
             <>
               <a onClick={() => openIssue(r)}>领料</a>
               <a onClick={() => setCostState({ order: r })}>费用</a>
-              <a style={{ color: '#1a7f5a' }} onClick={() => openFinish(r)}>完工入库</a>
+              <a style={{ color: 'var(--success)' }} onClick={() => openFinish(r)}>完工入库</a>
             </>
           ) : null}
           {!readOnly && r.status === 'cancelled' ? (
             <Popconfirm title="删除已取消工单？" onConfirm={() => doDeleteOrder(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -423,7 +423,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
       <div className="inv-toolbar">
         <Space wrap size={8}>
           <Input
-            size="small" allowClear prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            size="small" allowClear prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="工单号 / 备注" style={{ width: 180 }}
             value={qInput} onChange={(e) => setQInput(e.target.value)}
             onPressEnter={() => { setQ(qInput); load(qInput, statusFilter) }}
@@ -433,7 +433,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
             size="small" style={{ width: 112 }} value={statusFilter}
             onChange={setStatusFilter} options={STATUS_FILTERS}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => { load(); loadBoms() }} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新生产工单" onClick={() => { load(); loadBoms() }} />
         </Space>
         <Space>
           {!readOnly ? (
@@ -513,7 +513,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
             </Form.Item>
           </div>
           {selectedBom ? (
-            <div style={{ marginBottom: 8, fontSize: 12, color: '#667085' }}>
+            <div style={{ marginBottom: 8, fontSize: 12, color: 'var(--muted)' }}>
               成品：<b><span className="mono-num">{selectedBom.item_code}</span> {selectedBom.item_name}</b>
               {' '}· 单次产出 {qtyText(selectedBom.qty)} {selectedBom.uom}
               {' '}· 计划产出 {qtyText(round3((selectedBom.qty || 1) * previewQty))} {selectedBom.uom}
@@ -662,7 +662,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
                   title: '差异（超领 / 少领）', dataIndex: 'variance_qty', width: 130, align: 'right',
                   render: (v) => {
                     const n = Number(v) || 0
-                    return <span className="mono-num" style={{ color: n > 0.0005 ? '#b45309' : (n < -0.0005 ? '#1a7c5a' : '#98a2b3') }}>{n > 0 ? '+' : ''}{qtyText(n)}</span>
+                    return <span className="mono-num" style={{ color: n > 0.0005 ? 'var(--warning)' : (n < -0.0005 ? 'var(--success)' : 'var(--muted-soft)') }}>{n > 0 ? '+' : ''}{qtyText(n)}</span>
                   },
                 },
                 { title: '领料成本', dataIndex: 'issued_cost', width: 110, align: 'right', render: (v) => <span className="mono-num">{money(v)}</span> },

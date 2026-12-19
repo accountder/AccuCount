@@ -15,7 +15,8 @@ import {
 const { Dragger } = Upload
 
 export default function IntakeInbox() {
-  const { readOnly } = useContext(AppCtx)
+  const { readOnly, enabledModules } = useContext(AppCtx)
+  const feishuEnabled = !!enabledModules?.has('ai_tax.feishu')
   const { message } = AntApp.useApp()
   const navigate = useNavigate()
   const [rows, setRows] = useState([])
@@ -31,6 +32,10 @@ export default function IntakeInbox() {
   const [feishuOpen, setFeishuOpen] = useState(false)
 
   const loadFeishu = async (silent = false) => {
+    if (!feishuEnabled) {
+      setFeishu(null)
+      return
+    }
     if (!silent) setFeishuLoading(true)
     try {
       setFeishu(await api.aiFeishuStatus())
@@ -42,10 +47,15 @@ export default function IntakeInbox() {
   }
 
   useEffect(() => {
+    if (!feishuEnabled) {
+      setFeishu(null)
+      setFeishuOpen(false)
+      return undefined
+    }
     loadFeishu()
     const timer = setInterval(() => { loadFeishu(true) }, 5000)
     return () => clearInterval(timer)
-  }, [])
+  }, [feishuEnabled])
 
   const load = async (silent = false) => {
     if (!silent) setLoading(true)
@@ -179,13 +189,15 @@ export default function IntakeInbox() {
 
   return (
     <div>
-      <FeishuChannelCard
-        status={feishu}
-        loading={feishuLoading}
-        readOnly={readOnly}
-        onConfigure={() => setFeishuOpen(true)}
-        onRefresh={() => loadFeishu()}
-      />
+      {feishuEnabled ? (
+        <FeishuChannelCard
+          status={feishu}
+          loading={feishuLoading}
+          readOnly={readOnly}
+          onConfigure={() => setFeishuOpen(true)}
+          onRefresh={() => loadFeishu()}
+        />
+      ) : null}
 
       {!readOnly ? (
         <Card size="small" className="ai-inbox-compose" title="投递票据" style={{ marginBottom: 12 }}>
@@ -290,7 +302,7 @@ export default function IntakeInbox() {
               </Descriptions.Item>
               {detail.error ? (
                 <Descriptions.Item label="异常信息" span={2}>
-                  <span style={{ color: '#b42318' }}>{detail.error}</span>
+                  <span style={{ color: 'var(--danger)' }}>{detail.error}</span>
                 </Descriptions.Item>
               ) : null}
             </Descriptions>
@@ -351,12 +363,14 @@ export default function IntakeInbox() {
         ) : null}
       </Drawer>
 
-      <FeishuConfigModal
-        open={feishuOpen}
-        status={feishu}
-        onClose={() => setFeishuOpen(false)}
-        onSaved={(s) => { setFeishu(s); loadFeishu(true) }}
-      />
+      {feishuEnabled ? (
+        <FeishuConfigModal
+          open={feishuOpen}
+          status={feishu}
+          onClose={() => setFeishuOpen(false)}
+          onSaved={(s) => { setFeishu(s); loadFeishu(true) }}
+        />
+      ) : null}
     </div>
   )
 }

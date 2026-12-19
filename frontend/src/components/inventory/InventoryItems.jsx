@@ -82,7 +82,7 @@ export default function InventoryItems({ invMeta, rev, reload, readOnly }) {
       render: (v, r) => (
         <div>
           <div style={{ fontWeight: 500 }}>{v}</div>
-          {r.spec ? <div style={{ fontSize: 11, color: '#98a2b3' }}>{r.spec}</div> : null}
+          {r.spec ? <div style={{ fontSize: 11, color: 'var(--muted-soft)' }}>{r.spec}</div> : null}
         </div>
       ),
     },
@@ -99,7 +99,7 @@ export default function InventoryItems({ invMeta, rev, reload, readOnly }) {
     },
     {
       title: '结存数量', dataIndex: 'stock_qty', width: 92, align: 'right', className: 'num',
-      render: (v, r) => <span className="mono-num">{qtyText(v)} <span style={{ color: '#98a2b3', fontSize: 11 }}>{r.uom}</span></span>,
+      render: (v, r) => <span className="mono-num">{qtyText(v)} <span style={{ color: 'var(--muted-soft)', fontSize: 11 }}>{r.uom}</span></span>,
     },
     {
       title: '结存金额', dataIndex: 'stock_amount', width: 104, align: 'right', className: 'num',
@@ -125,11 +125,11 @@ export default function InventoryItems({ invMeta, rev, reload, readOnly }) {
   return (
     <div>
       <div className="inv-toolbar">
-        <span style={{ fontSize: 12, color: '#667085' }}>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
           共 {rows.length} 个存货 · 计价方法：移动加权平均 / 先进先出 / 月末一次加权平均 / 个别计价（按批次）
         </span>
         <Space>
-          <Button size="small" icon={<ReloadOutlined />} onClick={load} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新存货档案" onClick={load} />
           {!ro ? <Button size="small" type="primary" icon={<PlusOutlined />} onClick={openNew}>新增存货</Button> : null}
         </Space>
       </div>
@@ -190,7 +190,7 @@ export default function InventoryItems({ invMeta, rev, reload, readOnly }) {
             />
           </Form.Item>
           <Form.Item name="enabled" label="启用" valuePropName="checked">
-            <Switch />
+            <Switch aria-label="启用状态" />
           </Form.Item>
           <Form.Item name="remark" label="备注">
             <Input.TextArea rows={2} />

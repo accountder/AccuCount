@@ -191,7 +191,7 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
     { title: KL.partner, dataIndex: 'partner_name', width: 150, ellipsis: true, render: (v) => v || '—' },
     {
       title: `关联${KL.invoice}`, dataIndex: 'invoice_doc_no', width: 166,
-      render: (v) => (v ? <span className="mono-num" style={{ fontSize: 12 }}>{v}</span> : <span style={{ color: '#98a2b3' }}>未指定（按往来单位）</span>),
+      render: (v) => (v ? <span className="mono-num" style={{ fontSize: 12 }}>{v}</span> : <span style={{ color: 'var(--muted-soft)' }}>未指定（按往来单位）</span>),
     },
     { title: '结算科目', dataIndex: 'account_name', width: 150, ellipsis: true },
     {
@@ -217,12 +217,12 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
           ) : null}
           {!readOnly && r.status === 'submitted' ? (
             <Popconfirm title={`取消${KL.payment}？`} description="关联凭证已审核时需先反审核。" onConfirm={() => doCancel(r)}>
-              <a style={{ color: '#b45309' }}>取消</a>
+              <a style={{ color: 'var(--warning)' }}>取消</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'draft' ? (
             <Popconfirm title="删除草稿？" onConfirm={() => doDelete(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -247,7 +247,7 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
       <div className="inv-toolbar">
         <Space wrap size={8}>
           <Input
-            size="small" allowClear prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            size="small" allowClear prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="单号" style={{ width: 170 }}
             value={qInput} onChange={(e) => setQInput(e.target.value)}
             onPressEnter={() => { setQ(qInput); load(qInput, statusFilter) }}
@@ -258,7 +258,7 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
             value={statusFilter} onChange={setStatusFilter}
             options={Object.entries(STATUS).map(([value, x]) => ({ value, label: x.label }))}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load()} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新收付款记录" onClick={() => load()} />
         </Space>
         <Space>
           {!readOnly ? (

@@ -81,7 +81,7 @@ export default function Users() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">账号与权限</div>
+          <h1 className="page-title">账号与权限</h1>
           <div className="page-desc">管理员管理登录账号；会计可做账；只读账号只能查看账表。</div>
         </div>
         <Space>
@@ -113,7 +113,7 @@ export default function Users() {
           },
           {
             title: '权限说明', dataIndex: 'role',
-            render: (v) => <span style={{ color: '#6b7280' }}>{ROLE[v]?.desc}</span>,
+            render: (v) => <span style={{ color: 'var(--muted)' }}>{ROLE[v]?.desc}</span>,
           },
           {
             title: '状态', dataIndex: 'enabled', width: 90,

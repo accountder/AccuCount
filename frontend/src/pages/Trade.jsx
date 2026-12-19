@@ -133,7 +133,7 @@ export default function Trade({ kind }) {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">{pageTitle}</div>
+          <h1 className="page-title">{pageTitle}</h1>
           <div className="page-desc">
             {pageDesc}
             {company?.name ? ` · ${company.name}` : ''}

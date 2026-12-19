@@ -89,7 +89,7 @@ export default function DepreciationCalculator() {
     },
     {
       title: '状态 / 原因', dataIndex: 'reason', width: 150,
-      render: (v, r) => r.posted ? <Tag color="green">已计提</Tag> : <span style={{ color: v ? '#8a5a00' : '#1a7f45' }}>{v || '本期应提'}</span>,
+      render: (v, r) => r.posted ? <Tag color="green">已计提</Tag> : <span style={{ color: v ? 'var(--warning)' : 'var(--success)' }}>{v || '本期应提'}</span>,
     },
   ]
 
@@ -114,10 +114,10 @@ export default function DepreciationCalculator() {
               <>
                 <div className="calc-kpis calc-kpis-four">
                   <Card size="small" bordered={false}>
-                    <Statistic title="本期应提折旧" value={allPreview?.total || 0} precision={2} valueStyle={{ color: '#b42318' }} />
+                    <Statistic title="本期应提折旧" value={allPreview?.total || 0} precision={2} valueStyle={{ color: 'var(--danger)' }} />
                   </Card>
                   <Card size="small" bordered={false}>
-                    <Statistic title="已计提折旧" value={allPreview?.posted_total || 0} precision={2} valueStyle={{ color: '#1a7f45' }} />
+                    <Statistic title="已计提折旧" value={allPreview?.posted_total || 0} precision={2} valueStyle={{ color: 'var(--success)' }} />
                   </Card>
                   <Card size="small" bordered={false}>
                     <Statistic title="待提资产数" value={allPreview?.count || 0} suffix="项" />
@@ -211,13 +211,13 @@ export default function DepreciationCalculator() {
                             <Statistic title="应计折旧总额" value={single.summary.depreciable_total} precision={2} />
                           </Card>
                           <Card size="small" bordered={false}>
-                            <Statistic title="每月折旧" value={single.summary.monthly_dep} precision={2} valueStyle={{ color: '#1b57b0' }} />
+                            <Statistic title="每月折旧" value={single.summary.monthly_dep} precision={2} valueStyle={{ color: 'var(--brand)' }} />
                           </Card>
                           <Card size="small" bordered={false}>
-                            <Statistic title={`${period} 应提`} value={single.summary.current_period_amount} precision={2} valueStyle={{ color: '#b42318' }} />
+                            <Statistic title={`${period} 应提`} value={single.summary.current_period_amount} precision={2} valueStyle={{ color: 'var(--danger)' }} />
                           </Card>
                           <Card size="small" bordered={false}>
-                            <Statistic title="账面净值" value={single.summary.net_value} precision={2} valueStyle={{ color: '#1a7f45' }} />
+                            <Statistic title="账面净值" value={single.summary.net_value} precision={2} valueStyle={{ color: 'var(--success)' }} />
                           </Card>
                         </div>
                         <Descriptions size="small" column={{ xs: 1, sm: 2 }} bordered style={{ marginBottom: 12 }}>

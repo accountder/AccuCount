@@ -14,6 +14,7 @@ from . import asset as asset_engine
 from . import export as xlsx
 from . import income_tax as income_tax_engine
 from . import inventory as inventory_engine
+from . import modules as module_service
 from . import partner as partner_engine
 from . import vat as vat_engine
 from .opening_utils import build_opening_snapshot, opening_year_opening, selected_opening_lines
@@ -59,6 +60,15 @@ def api_access_guard(request: Request):
     if request.method == "POST" and path == "/api/login":
         return
     user = current_user(request.headers.get("authorization"))
+    # 模块开关守卫：停用模块后，直接调用其 API（含 GET 和直输 URL）也返回 403。
+    module_code = module_service.module_for_path(path)
+    if module_code:
+        definition = module_service.MODULE_BY_CODE[module_code]
+        if not module_service.is_enabled(module_code):
+            raise HTTPException(
+                403,
+                f"「{definition.name}」模块已停用，请管理员在「系统管理 → 功能模块」中启用",
+            )
     if request.method in WRITE_METHODS and user["role"] == "viewer" and path != "/api/me/password":
         raise HTTPException(403, "当前账号为只读角色，不能执行此操作")
     return user
@@ -367,6 +377,7 @@ def meta(db=Depends(get_db), user=Depends(current_user)):
         "open_period": open_period,
         "last_closed_period": last_closed,
         "today": date.today().isoformat(),
+        "modules": module_service.enabled_codes(db),
     }
 
 

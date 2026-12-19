@@ -97,7 +97,7 @@ export default function Aging() {
           <div>
             <div>{v}</div>
             {r.oldest_days ? (
-              <div style={{ fontSize: 11, color: r.overdue ? '#c0392b' : '#9ca3af' }}>
+              <div style={{ fontSize: 11, color: r.overdue ? 'var(--danger)' : 'var(--muted-soft)' }}>
                 最长 {r.oldest_days} 天
               </div>
             ) : null}
@@ -113,11 +113,11 @@ export default function Aging() {
         width: 92,
         className: 'num',
         align: 'right',
-        render: (v) => (v ? fmt(v) : <span style={{ color: '#d1d5db' }}>—</span>),
+        render: (v) => (v ? fmt(v) : <span style={{ color: 'var(--line)' }}>—</span>),
       })),
       {
         title: '逾期', dataIndex: 'overdue', width: 108, className: 'num', align: 'right',
-        render: (v) => (v ? <span style={{ color: '#c0392b', fontWeight: 600 }}>{fmt(v)}</span> : <span style={{ color: '#d1d5db' }}>—</span>),
+        render: (v) => (v ? <span style={{ color: 'var(--danger)', fontWeight: 600 }}>{fmt(v)}</span> : <span style={{ color: 'var(--line)' }}>—</span>),
       },
       {
         title: '', width: 52, align: 'right', fixed: 'right',
@@ -141,7 +141,7 @@ export default function Aging() {
     },
     {
       title: '收回/付款', dataIndex: 'pay_amount', width: 110, className: 'num',
-      render: (v) => (v ? <span style={{ color: '#1a7f45' }}>{fmt(v)}</span> : ''),
+      render: (v) => (v ? <span style={{ color: 'var(--success)' }}>{fmt(v)}</span> : ''),
     },
     {
       title: '已核销', dataIndex: 'settled', width: 105, className: 'num',
@@ -157,7 +157,7 @@ export default function Aging() {
         r.remain > 0 ? (
           <Tag color={v > 180 ? 'red' : v > 90 ? 'orange' : v > 30 ? 'gold' : 'green'}>{v} 天</Tag>
         ) : (
-          <span style={{ color: '#d1d5db' }}>—</span>
+          <span style={{ color: 'var(--line)' }}>—</span>
         ),
     },
   ]
@@ -169,7 +169,7 @@ export default function Aging() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">往来与账龄</div>
+          <h1 className="page-title">往来与账龄</h1>
           <div className="page-desc">
             截止 {aging?.as_of || period} · 账龄按挂账凭证日期算 · 核销采用先欠先还（FIFO）
           </div>
@@ -185,14 +185,14 @@ export default function Aging() {
               { label: '应付（供应商）', value: 'supplier' },
             ]}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={load} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新账龄分析" onClick={load} />
           <Tooltip title="按 FIFO 自动把收回的钱冲抵最早的挂账">
             <Button size="small" type="primary" icon={<ThunderboltOutlined />} loading={busy} onClick={doSettle}>
               自动核销
             </Button>
           </Tooltip>
           <Tooltip title="清空所有自动核销记录，回到原始状态">
-            <Button size="small" icon={<ClearOutlined />} loading={busy} onClick={doClear} />
+            <Button size="small" icon={<ClearOutlined />} aria-label="清空自动核销记录" loading={busy} onClick={doClear} />
           </Tooltip>
         </Space>
       </div>
@@ -203,7 +203,7 @@ export default function Aging() {
             title={ptype === 'customer' ? '应收账款余额' : '应付账款余额'}
             value={tot?.balance || 0}
             precision={2}
-            valueStyle={{ fontSize: 22, color: '#1b57b0' }}
+            valueStyle={{ fontSize: 22, color: 'var(--brand)' }}
           />
         </Card>
         <Card size="small" bordered={false} style={{ flex: 1 }}>
@@ -211,7 +211,7 @@ export default function Aging() {
             title="其中逾期"
             value={tot?.overdue || 0}
             precision={2}
-            valueStyle={{ fontSize: 22, color: (tot?.overdue || 0) > 0 ? '#c0392b' : '#6b7280' }}
+            valueStyle={{ fontSize: 22, color: (tot?.overdue || 0) > 0 ? 'var(--danger)' : 'var(--muted)' }}
           />
         </Card>
         <Card size="small" bordered={false} style={{ flex: 1 }}>
@@ -226,7 +226,7 @@ export default function Aging() {
             title="未挂单位的往来金额"
             value={un?.total || 0}
             precision={2}
-            valueStyle={{ fontSize: 22, color: (un?.total || 0) > 0 ? '#e08a00' : '#6b7280' }}
+            valueStyle={{ fontSize: 22, color: (un?.total || 0) > 0 ? 'var(--warning)' : 'var(--muted)' }}
           />
         </Card>
       </div>
@@ -271,7 +271,7 @@ export default function Aging() {
                   summary={() =>
                     tot ? (
                       <Table.Summary>
-                        <Table.Summary.Row style={{ fontWeight: 600, background: '#fafafa' }}>
+                        <Table.Summary.Row style={{ fontWeight: 600, background: 'var(--surface-soft)' }}>
                           <Table.Summary.Cell index={0}>合计</Table.Summary.Cell>
                           <Table.Summary.Cell index={1} className="num">{fmt(tot.balance)}</Table.Summary.Cell>
                           {bands.map((b, i) => (
@@ -322,7 +322,7 @@ export default function Aging() {
                     },
                     {
                       title: '逾期', dataIndex: 'overdue', width: 130, className: 'num',
-                      render: (v) => (v ? <span style={{ color: '#c0392b' }}>{fmt(v)}</span> : '—'),
+                      render: (v) => (v ? <span style={{ color: 'var(--danger)' }}>{fmt(v)}</span> : '—'),
                     },
                     {
                       title: '账龄分布', dataIndex: 'oldest_days',
@@ -353,7 +353,7 @@ export default function Aging() {
               children: (
                 <div>
                   <Space style={{ marginBottom: 12 }}>
-                    <span style={{ fontSize: 12, color: '#6b7280' }}>期间</span>
+                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>期间</span>
                     <DatePicker.RangePicker
                       size="small"
                       picker="month"
@@ -361,10 +361,10 @@ export default function Aging() {
                       onChange={(v) => v && setRange(v)}
                       allowClear={false}
                     />
-                    <span style={{ fontSize: 12, color: '#6b7280' }}>单位</span>
+                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>单位</span>
                     <span style={{ fontSize: 13, fontWeight: 500 }}>{stmtName || '—'}</span>
                     {!stmt ? (
-                      <span style={{ fontSize: 12, color: '#9ca3af' }}>
+                      <span style={{ fontSize: 12, color: 'var(--muted-soft)' }}>
                         从「账龄分析」点单位右侧的「对账单」生成
                       </span>
                     ) : null}
@@ -413,7 +413,7 @@ export default function Aging() {
                           </tr>
                         </tbody>
                       </table>
-                      <div style={{ marginTop: 14, fontSize: 12, color: '#6b7280' }}>
+                      <div style={{ marginTop: 14, fontSize: 12, color: 'var(--muted)' }}>
                         说明：挂账为本单位形成的债权（或债务），收回为客户付款（或我方付款）。如与贵司账面有差异，请及时联系对账。
                       </div>
                       <Space style={{ marginTop: 12 }}>

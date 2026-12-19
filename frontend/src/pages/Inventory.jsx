@@ -55,7 +55,7 @@ export default function Inventory() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">库存管理</div>
+          <h1 className="page-title">库存管理</h1>
           <div className="page-desc">
             业财一体库存底座 · 存货 / 仓库 / 库存单据（其他出入库、盘点、调拨）/ 数量金额式明细账 / 台账与总账勾稽
             {meta?.company?.name ? ` · ${meta.company.name}` : ''}

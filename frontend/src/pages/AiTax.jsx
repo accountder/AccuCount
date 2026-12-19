@@ -20,13 +20,19 @@ import ReconcileCenter from '../components/ai/ReconcileCenter'
 import RulesAdmin from '../components/ai/RulesAdmin'
 
 const STEPS = [
-  { key: 'intake', path: '/ai/intake', icon: <InboxOutlined />, title: '票据收件箱', desc: '文件 / 文字投递 · 异步识别归档' },
-  { key: 'import', path: '/ai/import', icon: <CloudUploadOutlined />, title: '批量导入', desc: 'Excel / CSV 预览 · 去重入库' },
-  { key: 'invoices', path: '/ai/invoices', icon: <FileSearchOutlined />, title: '发票台账', desc: '统一事实源 · 派生入账状态' },
-  { key: 'drafts', path: '/ai/drafts', icon: <FileDoneOutlined />, title: '凭证草稿', desc: '规则匹配 · 人工确认生成凭证' },
-  { key: 'reconcile', path: '/ai/reconcile', icon: <AuditOutlined />, title: '核对中心', desc: '防重防漏 · 台账与凭证核对' },
-  { key: 'rules', path: '/ai/rules', icon: <ControlOutlined />, title: 'AI 规则', desc: '关键词 → 借 / 贷科目映射' },
+  { key: 'intake', path: '/ai/intake', icon: <InboxOutlined />, title: '票据收件箱', desc: '文件 / 文字投递' },
+  { key: 'import', path: '/ai/import', icon: <CloudUploadOutlined />, title: '批量导入', desc: 'Excel / CSV 入库' },
+  { key: 'invoices', path: '/ai/invoices', icon: <FileSearchOutlined />, title: '发票台账', desc: '发票统一事实源' },
+  { key: 'drafts', path: '/ai/drafts', icon: <FileDoneOutlined />, title: '凭证草稿', desc: '规则生成草稿' },
+  { key: 'reconcile', path: '/ai/reconcile', icon: <AuditOutlined />, title: '核对中心', desc: '防重防漏核对' },
+  { key: 'rules', path: '/ai/rules', icon: <ControlOutlined />, title: 'AI 规则', desc: '借贷科目映射' },
 ]
+
+const STEP_BADGES = {
+  intake: 'intake_pending',
+  invoices: 'unbooked',
+  drafts: 'pending_drafts',
+}
 
 export default function AiTax({ tab }) {
   const { message } = AntApp.useApp()
@@ -62,9 +68,9 @@ export default function AiTax({ tab }) {
     <div className="ai-page">
       <div className="page-head">
         <div>
-          <div className="page-title">AI 财税</div>
+          <h1 className="page-title">AI 财税</h1>
           <div className="page-desc">
-            票据收件箱 → 批量导入 → 发票台账 → 凭证草稿 → 核对中心；AI 只生成建议草稿，入账仍走人工确认与凭证审核
+            票据采集、识别到凭证入账的统一入口；AI 只生成建议草稿，入账仍走人工确认与凭证审核
             {aiMeta?.company?.name ? ` · ${aiMeta.company.name}` : ''}
           </div>
         </div>
@@ -84,24 +90,28 @@ export default function AiTax({ tab }) {
         </Space>
       </div>
 
-      <div className="trade-flow ai-flow">
-        {STEPS.map((s, i) => (
-          <div key={s.key} className="ai-flow-group">
+      <nav className="ai-step-nav" aria-label="AI 财税流程">
+        {STEPS.map((s, i) => {
+          const badge = counts[STEP_BADGES[s.key]] || 0
+          return (
             <button
+              key={s.key}
               type="button"
-              className={`trade-flow-step ai-flow-btn ${tab === s.key ? 'is-active' : ''}`}
+              className={`ai-step-item ${tab === s.key ? 'is-active' : ''}`}
+              aria-current={tab === s.key ? 'page' : undefined}
               onClick={() => navigate(s.path)}
             >
-              <span className="trade-flow-icon">{s.icon}</span>
-              <div>
+              <span className="ai-step-index">{String(i + 1).padStart(2, '0')}</span>
+              <span className="ai-step-icon">{s.icon}</span>
+              <span className="ai-step-text">
                 <b>{s.title}</b>
                 <span>{s.desc}</span>
-              </div>
+              </span>
+              {badge > 0 ? <em className="ai-step-badge">{badge}</em> : null}
             </button>
-            {i < STEPS.length - 1 && (i + 1) % 3 !== 0 ? <span className="trade-flow-arrow">→</span> : null}
-          </div>
-        ))}
-      </div>
+          )
+        })}
+      </nav>
 
       {loading ? (
         <div style={{ padding: 56, textAlign: 'center' }}><Spin /></div>

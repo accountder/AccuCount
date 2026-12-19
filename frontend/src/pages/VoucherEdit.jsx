@@ -74,13 +74,13 @@ function KKey({ x, y, w = 18, h = 16, label = '', hl = false, fs = 7 }) {
     <g>
       <rect
         x={x} y={y} width={w} height={h} rx={2}
-        fill={hl ? '#dbeafe' : '#f8fafc'}
-        stroke={hl ? '#2563eb' : '#cbd5e1'}
+        fill={hl ? 'var(--brand-soft)' : 'var(--surface-soft)'}
+        stroke={hl ? 'var(--brand)' : '#cbd5e1'}
       />
       {label ? (
         <text
           x={x + w / 2} y={y + h / 2 + fs * 0.36}
-          textAnchor="middle" fontSize={fs} fill="#475569"
+          textAnchor="middle" fontSize={fs} fill="var(--muted)"
         >
           {label}
         </text>
@@ -139,24 +139,24 @@ function ShortcutPanel() {
   return (
     <div>
       <MiniKeyboard />
-      <div style={{ border: '1px solid #e5e7eb', borderRadius: 4 }}>
+      <div style={{ border: '1px solid var(--line)', borderRadius: 4 }}>
         {SHORTCUT_GROUPS.map((grp, gi) => (
-          <div key={grp.name} style={{ display: 'flex', borderBottom: gi < SHORTCUT_GROUPS.length - 1 ? '1px solid #e5e7eb' : 'none' }}>
+          <div key={grp.name} style={{ display: 'flex', borderBottom: gi < SHORTCUT_GROUPS.length - 1 ? '1px solid var(--line)' : 'none' }}>
             <div
               style={{
-                width: 34, background: '#f9fafb', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                borderRight: '1px solid #e5e7eb', flexShrink: 0,
+                width: 34, background: 'var(--surface-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                borderRight: '1px solid var(--line)', flexShrink: 0,
               }}
             >
-              <span style={{ writingMode: 'vertical-rl', letterSpacing: 6, fontSize: 13, fontWeight: 600, color: '#374151' }}>
+              <span style={{ writingMode: 'vertical-rl', letterSpacing: 6, fontSize: 13, fontWeight: 600, color: 'var(--ink-soft)' }}>
                 {grp.name}
               </span>
             </div>
             <div style={{ flex: 1 }}>
               {grp.rows.map(([k, d]) => (
-                <div key={k + d} style={{ display: 'flex', borderBottom: '1px solid #f3f4f6' }}>
-                  <div style={{ width: '46%', padding: '7px 14px', fontSize: 13, color: '#111827', whiteSpace: 'nowrap' }}>{k}</div>
-                  <div style={{ flex: 1, padding: '7px 14px', fontSize: 13, color: '#374151' }}>{d}</div>
+                <div key={k + d} style={{ display: 'flex', borderBottom: '1px solid var(--surface-soft)' }}>
+                  <div style={{ width: '46%', padding: '7px 14px', fontSize: 13, color: 'var(--ink)', whiteSpace: 'nowrap' }}>{k}</div>
+                  <div style={{ flex: 1, padding: '7px 14px', fontSize: 13, color: 'var(--ink-soft)' }}>{d}</div>
                 </div>
               ))}
             </div>
@@ -648,14 +648,14 @@ export default function VoucherEdit() {
             返回
           </Button>
           <div>
-            <div className="page-title">
+            <h1 className="page-title">
               {voucher ? `记账凭证 ${voucher.no}` : '录入记账凭证'}
               {voucher ? (
                 <Tag color={STATUS[voucher.status]?.color} style={{ marginLeft: 8 }}>
                   {STATUS[voucher.status]?.label}
                 </Tag>
               ) : null}
-            </div>
+            </h1>
             <div className="page-desc">
               {voucher
                 ? `期间 ${voucher.period} · 制单 ${voucher.maker || '—'}`
@@ -787,7 +787,7 @@ export default function VoucherEdit() {
                 const acc = accMap.get(l.account_id)
                 return (
                   <tr key={i}>
-                    <td style={{ textAlign: 'center', color: '#9ca3af' }}>{i + 1}</td>
+                    <td style={{ textAlign: 'center', color: 'var(--muted-soft)' }}>{i + 1}</td>
                     <td style={cellStyle} data-label="摘要">
                       <Input
                         ref={setRef(i, 'summary')}
@@ -833,7 +833,7 @@ export default function VoucherEdit() {
                         }
                         optionRender={(opt) => (
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <span className="mono-num" style={{ color: '#6b7280' }}>{opt.data.code}</span>
+                            <span className="mono-num" style={{ color: 'var(--muted)' }}>{opt.data.code}</span>
                             <span>{opt.data.name}</span>
                           </div>
                         )}
@@ -901,6 +901,7 @@ export default function VoucherEdit() {
                           size="small"
                           danger
                           icon={<DeleteOutlined />}
+                          aria-label={`删除第 ${i + 1} 行分录`}
                           onClick={() => removeLine(i)}
                         />
                       ) : null}

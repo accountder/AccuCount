@@ -152,7 +152,7 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
       render: (_, r) => (
         <div>
           <span className="mono-num">{r.work_order_doc_no || '—'}</span>
-          <div style={{ fontSize: 11, color: '#98a2b3' }}>{r.product_name || ''}</div>
+          <div style={{ fontSize: 11, color: 'var(--muted-soft)' }}>{r.product_name || ''}</div>
         </div>
       ),
     },
@@ -183,12 +183,12 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
           ) : null}
           {!readOnly && r.status === 'submitted' ? (
             <Popconfirm title="取消费用归集单？" description="将作废凭证并从工单在产成本中剔除。" onConfirm={() => doCancel(r)}>
-              <a style={{ color: '#b45309' }}>取消</a>
+              <a style={{ color: 'var(--warning)' }}>取消</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'draft' ? (
             <Popconfirm title="删除草稿？" onConfirm={() => doDelete(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -201,7 +201,7 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
       <div className="inv-toolbar">
         <Space wrap size={8}>
           <Input
-            size="small" allowClear prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            size="small" allowClear prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="归集单号 / 备注" style={{ width: 180 }}
             value={qInput} onChange={(e) => setQInput(e.target.value)}
             onPressEnter={() => { setQ(qInput); load(qInput, status) }}
@@ -211,7 +211,7 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
             size="small" allowClear placeholder="全部状态" style={{ width: 112 }}
             value={status} onChange={setStatus} options={STATUS_OPTIONS}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load()} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新成本归集" onClick={() => load()} />
         </Space>
         <Space>
           {!readOnly ? (

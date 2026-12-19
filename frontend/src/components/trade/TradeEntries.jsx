@@ -181,7 +181,7 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
     { title: '仓库', dataIndex: 'warehouse_name', width: 96, ellipsis: true },
     {
       title: '来源订单', dataIndex: 'order_doc_no', width: 150,
-      render: (v) => (v ? <span className="mono-num" style={{ fontSize: 12 }}>{v}</span> : <span style={{ color: '#98a2b3' }}>直接录入</span>),
+      render: (v) => (v ? <span className="mono-num" style={{ fontSize: 12 }}>{v}</span> : <span style={{ color: 'var(--muted-soft)' }}>直接录入</span>),
     },
     { title: '明细', ellipsis: true, render: (_, r) => <LineItemsSummary lines={r.lines} /> },
     {
@@ -210,20 +210,20 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
               <a>提交</a>
             </Popconfirm>
           ) : null}
-          {!readOnly && canInvoice(r) ? <a style={{ color: '#1f4f7a' }} onClick={() => doInvoice(r)}>下推发票</a> : null}
-          {!readOnly && canReturn(r) ? <a style={{ color: '#b45309' }} onClick={() => doReturn(r)}>下推退货</a> : null}
+          {!readOnly && canInvoice(r) ? <a style={{ color: 'var(--brand)' }} onClick={() => doInvoice(r)}>下推发票</a> : null}
+          {!readOnly && canReturn(r) ? <a style={{ color: 'var(--warning)' }} onClick={() => doReturn(r)}>下推退货</a> : null}
           {!readOnly && r.status === 'submitted' ? (
             <Popconfirm
               title={`取消这张${KL.entry}？`}
               description="将追加反向流水；若已开票/已退货或凭证已审核，需先处理。"
               onConfirm={() => doCancel(r)}
             >
-              <a style={{ color: '#b45309' }}>取消</a>
+              <a style={{ color: 'var(--warning)' }}>取消</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'draft' ? (
             <Popconfirm title="删除草稿？" onConfirm={() => doDelete(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -238,7 +238,7 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
       <div className="inv-toolbar">
         <Space wrap size={8}>
           <Input
-            size="small" allowClear prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            size="small" allowClear prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="单号" style={{ width: 170 }}
             value={qInput} onChange={(e) => setQInput(e.target.value)}
             onPressEnter={() => { setQ(qInput); load(qInput, filters) }}
@@ -256,7 +256,7 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
             onChange={(v) => setFilters((f) => ({ ...f, period: v }))}
             options={(tm?.periods || []).map((p) => ({ value: p.code, label: p.code }))}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load()} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新购销单据" onClick={() => load()} />
         </Space>
         <Space>
           {!readOnly ? (
@@ -375,7 +375,7 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
                   title: kind === 'purchase' ? '暂估成本' : '结转成本',
                   dataIndex: 'cost_amount', width: 100, align: 'right',
                   render: (v) => (v === null || v === undefined
-                    ? <span style={{ color: '#98a2b3' }}>提交后计算</span>
+                    ? <span style={{ color: 'var(--muted-soft)' }}>提交后计算</span>
                     : <span className="mono-num">{money(v)}</span>),
                 },
                 { title: '已开票', dataIndex: 'invoiced_qty', width: 72, align: 'right', render: (v) => <span className="mono-num">{qtyText(v)}</span> },

@@ -252,8 +252,8 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
           <VoucherLink id={r.stock_voucher_id} no={r.stock_voucher_no} status={r.stock_voucher_status} />
           {r.voucher_no ? (
             <div style={{ marginTop: 2, fontSize: 11 }}>
-              <span style={{ color: '#98a2b3' }}>调整 </span>
-              <span className="mono-num" style={{ color: '#475467' }}>{r.voucher_no}</span>
+              <span style={{ color: 'var(--muted-soft)' }}>调整 </span>
+              <span className="mono-num" style={{ color: 'var(--ink-soft)' }}>{r.voucher_no}</span>
             </div>
           ) : null}
         </div>
@@ -272,12 +272,12 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
           ) : null}
           {!readOnly && r.status === 'submitted' ? (
             <Popconfirm title="取消退货单？" description="将冲回退回库存；关联凭证已审核时需先反审核。" onConfirm={() => doCancel(r)}>
-              <a style={{ color: '#b45309' }}>取消</a>
+              <a style={{ color: 'var(--warning)' }}>取消</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'draft' ? (
             <Popconfirm title="删除草稿？" onConfirm={() => doDelete(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -292,7 +292,7 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
       <div className="inv-toolbar">
         <Space wrap size={8}>
           <Input
-            size="small" allowClear prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            size="small" allowClear prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="单号" style={{ width: 170 }}
             value={qInput} onChange={(e) => setQInput(e.target.value)}
             onPressEnter={() => { setQ(qInput); load(qInput, statusFilter) }}
@@ -303,7 +303,7 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
             value={statusFilter} onChange={setStatusFilter}
             options={Object.entries(STATUS).map(([value, x]) => ({ value, label: x.label }))}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load()} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新退货记录" onClick={() => load()} />
         </Space>
         <Space>
           {!readOnly ? (
@@ -357,10 +357,10 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
 
           {selectedEntry ? (
             <>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 12, color: '#667085', marginBottom: 8 }}>
-                <span>{KL.partner}：<b style={{ color: '#1d2939' }}>{selectedEntry.partner_name}</b></span>
-                <span>仓库：<b style={{ color: '#1d2939' }}>{selectedEntry.warehouse_name}</b></span>
-                <span>原单日期：<b style={{ color: '#1d2939' }}>{selectedEntry.vdate}</b></span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>
+                <span>{KL.partner}：<b style={{ color: 'var(--ink)' }}>{selectedEntry.partner_name}</b></span>
+                <span>仓库：<b style={{ color: 'var(--ink)' }}>{selectedEntry.warehouse_name}</b></span>
+                <span>原单日期：<b style={{ color: 'var(--ink)' }}>{selectedEntry.vdate}</b></span>
               </div>
               <div className="inv-section-title">可退明细（本次退货数量可修改，填 0 表示不退该行）</div>
               <Table
@@ -376,7 +376,7 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
                   { title: '原单数量', dataIndex: 'qty', width: 82, align: 'right', render: (v, l) => <span className="mono-num">{qtyText(v)} {l.uom}</span> },
                   { title: '已开票', dataIndex: 'invoiced_qty', width: 72, align: 'right', render: (v) => <span className="mono-num">{qtyText(v)}</span> },
                   { title: '已退', dataIndex: 'returned_qty', width: 64, align: 'right', render: (v) => <span className="mono-num">{qtyText(v)}</span> },
-                  { title: '剩余可退', width: 78, align: 'right', render: (_, l) => <span className="mono-num" style={{ color: '#b54708' }}>{qtyText(remainOf(l))}</span> },
+                  { title: '剩余可退', width: 78, align: 'right', render: (_, l) => <span className="mono-num" style={{ color: 'var(--warning)' }}>{qtyText(remainOf(l))}</span> },
                   {
                     title: '本次退货数量', width: 132,
                     render: (_, l) => {

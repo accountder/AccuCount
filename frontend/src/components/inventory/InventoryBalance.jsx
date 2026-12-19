@@ -42,7 +42,7 @@ export default function InventoryBalance({ meta, period, rev }) {
     { title: '仓库', dataIndex: 'warehouse_name', width: 140 },
     {
       title: '结存数量', dataIndex: 'qty', width: 116, align: 'right', className: 'num',
-      render: (v, r) => <span className="mono-num">{qtyText(v)} <span style={{ color: '#98a2b3', fontSize: 11 }}>{r.uom}</span></span>,
+      render: (v, r) => <span className="mono-num">{qtyText(v)} <span style={{ color: 'var(--muted-soft)', fontSize: 11 }}>{r.uom}</span></span>,
     },
     {
       title: '移动加权单位成本', dataIndex: 'unit_cost', width: 140, align: 'right', className: 'num',
@@ -70,7 +70,7 @@ export default function InventoryBalance({ meta, period, rev }) {
     {
       title: '差异', dataIndex: 'diff', width: 130, align: 'right', className: 'num',
       render: (v) => (
-        <span className="mono-num" style={{ color: Number(v) === 0 ? '#15803d' : '#c0392b', fontWeight: 600 }}>
+        <span className="mono-num" style={{ color: Number(v) === 0 ? 'var(--success)' : 'var(--danger)', fontWeight: 600 }}>
           {fmt(v)}
         </span>
       ),
@@ -81,7 +81,7 @@ export default function InventoryBalance({ meta, period, rev }) {
     <div>
       <div className="inv-toolbar">
         <Space size={8}>
-          <span style={{ fontSize: 12, color: '#667085' }}>期间末</span>
+          <span style={{ fontSize: 12, color: 'var(--muted)' }}>期间末</span>
           <Select
             size="small" style={{ width: 140 }} value={p} onChange={setP} options={periodOptions}
           />
@@ -105,7 +105,7 @@ export default function InventoryBalance({ meta, period, rev }) {
           <Table.Summary.Row>
             <Table.Summary.Cell index={0} colSpan={3}><b>合计</b></Table.Summary.Cell>
             <Table.Summary.Cell index={3} align="right" className="num">
-              <span title="不同存货的计量单位不同，数量不作合计" style={{ color: '#98a2b3' }}>—</span>
+              <span title="不同存货的计量单位不同，数量不作合计" style={{ color: 'var(--muted-soft)' }}>—</span>
             </Table.Summary.Cell>
             <Table.Summary.Cell index={4} />
             <Table.Summary.Cell index={5} align="right" className="num">

@@ -16,6 +16,7 @@ from . import models_trade  # noqa: F401  确保购销域新表注册到 Base.me
 from . import models_manufacturing  # noqa: F401  确保制造域（P4）新表注册到 Base.metadata
 from . import models_tax  # noqa: F401  确保税务域（P5）新表注册到 Base.metadata
 from . import models_ai  # noqa: F401  确保 AI 财税域新表注册到 Base.metadata
+from . import models_modules  # noqa: F401  确保功能模块开关表注册到 Base.metadata
 
 # (表名, 列名, 列定义) —— 只加列不改列，SQLite 的 ALTER 限制最少
 ADD_COLUMNS = [

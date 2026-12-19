@@ -15,6 +15,7 @@ from .routers.ai import router as ai_router
 from .routers.feishu import router as feishu_router
 from .routers.inventory import router as inventory_router
 from .routers.manufacturing import router as manufacturing_router
+from .routers.modules import router as modules_router
 from .routers.tax import router as tax_router
 from .routers.trade import router as trade_router
 from .seed import seed
@@ -39,8 +40,9 @@ async def lifespan(app: FastAPI):
         feishu_service.manager.stop()
 
 
-app = FastAPI(title="AccuCount 账务系统", version="0.6.0", lifespan=lifespan)
+app = FastAPI(title="AccuCount 账务系统", version="0.8.1", lifespan=lifespan)
 app.include_router(router)
+app.include_router(modules_router)
 app.include_router(inventory_router)
 app.include_router(trade_router)
 app.include_router(manufacturing_router)

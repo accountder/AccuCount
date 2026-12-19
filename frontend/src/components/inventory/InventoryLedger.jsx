@@ -76,7 +76,7 @@ export default function InventoryLedger({ invMeta, rev, period }) {
     {
       title: '数量', dataIndex: 'qty', width: 104, align: 'right', className: 'num',
       render: (v) => (
-        <span className="mono-num" style={{ color: Number(v) < 0 ? '#c0392b' : '#15803d' }}>
+        <span className="mono-num" style={{ color: Number(v) < 0 ? 'var(--danger)' : 'var(--success)' }}>
           {Number(v) > 0 ? '+' : ''}{qtyText(v)}
         </span>
       ),
@@ -105,12 +105,12 @@ export default function InventoryLedger({ invMeta, rev, period }) {
     <div>
       <div className="inv-toolbar">
         <Space wrap size={8}>
-          <span style={{ fontSize: 12, color: '#667085' }}>存货</span>
+          <span style={{ fontSize: 12, color: 'var(--muted)' }}>存货</span>
           <Select
             size="small" showSearch optionFilterProp="label" style={{ width: 220 }}
             value={itemId} onChange={setItemId} options={itemOptions}
           />
-          <span style={{ fontSize: 12, color: '#667085' }}>仓库</span>
+          <span style={{ fontSize: 12, color: 'var(--muted)' }}>仓库</span>
           <Select
             size="small" style={{ width: 160 }}
             value={whId} onChange={setWhId} options={whOptions}
@@ -119,7 +119,7 @@ export default function InventoryLedger({ invMeta, rev, period }) {
             size="small" picker="month" allowClear={false} style={{ width: 112 }}
             value={dayjs(fromP)} onChange={(d) => d && setFromP(d.format('YYYY-MM'))}
           />
-          <span style={{ color: '#98a2b3' }}>至</span>
+          <span style={{ color: 'var(--muted-soft)' }}>至</span>
           <DatePicker
             size="small" picker="month" allowClear={false} style={{ width: 112 }}
             value={dayjs(toP)} onChange={(d) => d && setToP(d.format('YYYY-MM'))}
@@ -138,12 +138,12 @@ export default function InventoryLedger({ invMeta, rev, period }) {
             </div>
             <div className="inv-stat">
               <span>本期入库</span>
-              <strong style={{ color: '#15803d' }}>+{qtyText(data.in_qty)} {unit}</strong>
+              <strong style={{ color: 'var(--success)' }}>+{qtyText(data.in_qty)} {unit}</strong>
               <span style={{ marginTop: 4 }}>{fmt(data.in_amount)} 元</span>
             </div>
             <div className="inv-stat">
               <span>本期出库</span>
-              <strong style={{ color: '#c0392b' }}>-{qtyText(data.out_qty)} {unit}</strong>
+              <strong style={{ color: 'var(--danger)' }}>-{qtyText(data.out_qty)} {unit}</strong>
               <span style={{ marginTop: 4 }}>{fmt(data.out_amount)} 元</span>
             </div>
             <div className="inv-stat">
@@ -163,7 +163,7 @@ export default function InventoryLedger({ invMeta, rev, period }) {
             scroll={{ x: hasLot ? 1080 : 960, y: 'calc(100vh - 480px)' }}
             onRow={(r) => (
               (r.is_reversal || r.entry_status === 'cancelled')
-                ? { style: { color: '#98a2b3', background: '#fafafa' } }
+                ? { style: { color: 'var(--muted-soft)', background: 'var(--surface-soft)' } }
                 : {}
             )}
           />

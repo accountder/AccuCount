@@ -76,7 +76,7 @@ export default function Manufacturing() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">生产管理</div>
+          <h1 className="page-title">生产管理</h1>
           <div className="page-desc">
             业财一体制造链 · BOM 清单 → 生产工单 → 生产领料 → 费用归集 → 完工入库
             {company?.name ? ` · ${company.name}` : ''}

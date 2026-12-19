@@ -133,7 +133,7 @@ export default function SurtaxCalculator({ onChanged }) {
           <div>计税依据：<b>{fmt(preview?.base_amount)}</b> 元</div>
           <div>小微企业减半：<b>{smallMicro ? '是' : '否'}</b></div>
           <div>实际应缴附加税：<b>{fmt(preview?.net_total)}</b> 元</div>
-          <div style={{ color: '#6b7280', fontSize: 12, marginTop: 6 }}>
+          <div style={{ color: 'var(--muted)', fontSize: 12, marginTop: 6 }}>
             凭证按实际应缴净额生成，状态为未审核，审核后才进入账簿。
           </div>
         </div>
@@ -166,7 +166,7 @@ export default function SurtaxCalculator({ onChanged }) {
     { title: '法定税额', dataIndex: 'gross', width: 96, align: 'right', render: (v) => fmt(v) },
     {
       title: '减半减免', dataIndex: 'reduction', width: 96, align: 'right',
-      render: (v) => <span style={{ color: v ? '#1a7f45' : '#9ca3af' }}>{fmt(v)}</span>,
+      render: (v) => <span style={{ color: v ? 'var(--success)' : 'var(--muted-soft)' }}>{fmt(v)}</span>,
     },
     {
       title: '实际应缴', dataIndex: 'net', width: 96, align: 'right',
@@ -278,7 +278,7 @@ export default function SurtaxCalculator({ onChanged }) {
                     type="success"
                     showIcon
                     message={`本期已生成附加税凭证 ${preview.existing_voucher.voucher_no}`}
-                    style={{ marginBottom: 12, background: '#eef8f2', borderColor: '#cce8d8' }}
+                    style={{ marginBottom: 12, background: 'var(--success-soft)', borderColor: '#c4ded2' }}
                   />
                 ) : null}
                 {!preview.sources.some((x) => x.available) ? (
@@ -319,7 +319,7 @@ export default function SurtaxCalculator({ onChanged }) {
                       title="减半减免"
                       value={preview.reduction_total}
                       precision={2}
-                      valueStyle={{ color: '#1a7f45' }}
+                      valueStyle={{ color: 'var(--success)' }}
                     />
                   </Card>
                   <Card size="small" bordered={false}>
@@ -327,7 +327,7 @@ export default function SurtaxCalculator({ onChanged }) {
                       title="实际应缴"
                       value={preview.net_total}
                       precision={2}
-                      valueStyle={{ color: '#b42318' }}
+                      valueStyle={{ color: 'var(--danger)' }}
                     />
                   </Card>
                 </div>
@@ -340,7 +340,7 @@ export default function SurtaxCalculator({ onChanged }) {
                   columns={columns}
                   tableLayout="fixed"
                   summary={() => (
-                    <Table.Summary.Row style={{ fontWeight: 600, background: '#f8fafc' }}>
+                    <Table.Summary.Row style={{ fontWeight: 600, background: 'var(--surface-soft)' }}>
                       <Table.Summary.Cell index={0}>合计</Table.Summary.Cell>
                       <Table.Summary.Cell index={1} />
                       <Table.Summary.Cell index={2} align="right">{fmt(preview.gross_total)}</Table.Summary.Cell>

@@ -48,7 +48,7 @@ export default function AuditLogs() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">操作日志</div>
+          <h1 className="page-title">操作日志</h1>
           <div className="page-desc">记录登录、凭证、往来、资产、增值税和账号管理操作，仅管理员可见。</div>
         </div>
         <Space>

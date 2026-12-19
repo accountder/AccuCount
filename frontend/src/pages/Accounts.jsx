@@ -229,7 +229,7 @@ export default function Accounts() {
             },
           }}
         >
-          <Button type="text" size="small" icon={<MoreOutlined />} />
+          <Button type="text" size="small" icon={<MoreOutlined />} aria-label="科目更多操作" />
         </Dropdown>
       ),
     },
@@ -241,7 +241,7 @@ export default function Accounts() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">会计科目表</div>
+          <h1 className="page-title">会计科目表</h1>
           <div className="page-desc">
             共 {rows.length} 个科目 · 按《小企业会计准则》预置，可自行增设明细。只有明细科目能用于分录。
           </div>
@@ -276,7 +276,7 @@ export default function Accounts() {
         />
         <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <span className="soft-text" style={{ fontSize: 11.5 }}>只看启用</span>
-          <Switch size="small" checked={onlyEnabled} onChange={setOnlyEnabled} />
+          <Switch size="small" checked={onlyEnabled} onChange={setOnlyEnabled} aria-label="只看启用科目" />
           <span className="soft-text" style={{ fontSize: 11.5 }}>显示 {filteredRows.length} 个</span>
         </span>
       </div>

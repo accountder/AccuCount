@@ -82,18 +82,18 @@ export default function Vat() {
 
   const statCards = isSmall
     ? [
-      { title: '销售额（不含税）', value: book?.total_sales, color: '#1b57b0' },
-      { title: '简易计税应纳税额', value: book?.output_tax, color: '#1b57b0' },
-      { title: '免征增值税', value: book?.exempt_amount, color: book?.exempt_amount ? '#1a7f45' : '#6b7280' },
-      { title: '本期应纳税额', value: book?.payable, color: '#c0392b' },
-      { title: '本期已缴', value: book?.paid, color: '#6b7280' },
+      { title: '销售额（不含税）', value: book?.total_sales, color: 'var(--brand)' },
+      { title: '简易计税应纳税额', value: book?.output_tax, color: 'var(--brand)' },
+      { title: '免征增值税', value: book?.exempt_amount, color: book?.exempt_amount ? 'var(--success)' : 'var(--muted)' },
+      { title: '本期应纳税额', value: book?.payable, color: 'var(--danger)' },
+      { title: '本期已缴', value: book?.paid, color: 'var(--muted)' },
     ]
     : [
-      { title: '销项税额', value: book?.output_tax, color: '#1b57b0' },
-      { title: '进项税额', value: book?.input_tax, color: '#1a7f45' },
-      { title: '本期应纳税额', value: book?.payable, color: '#c0392b' },
-      { title: '期末留抵', value: book?.closing_credit, color: book?.closing_credit ? '#e08a00' : '#6b7280' },
-      { title: '本期已缴', value: book?.paid, color: '#6b7280' },
+      { title: '销项税额', value: book?.output_tax, color: 'var(--brand)' },
+      { title: '进项税额', value: book?.input_tax, color: 'var(--success)' },
+      { title: '本期应纳税额', value: book?.payable, color: 'var(--danger)' },
+      { title: '期末留抵', value: book?.closing_credit, color: book?.closing_credit ? 'var(--warning)' : 'var(--muted)' },
+      { title: '本期已缴', value: book?.paid, color: 'var(--muted)' },
     ]
 
   const pageDesc = isSmall
@@ -104,7 +104,7 @@ export default function Vat() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">增值税</div>
+          <h1 className="page-title">增值税</h1>
           <div className="page-desc">{pageDesc}</div>
         </div>
         <Space>
@@ -114,7 +114,7 @@ export default function Vat() {
             </Tag>
           ) : null}
           <PeriodSelect meta={meta} value={period} onChange={setPeriod} />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => { load(); loadSub() }} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新增值税数据" onClick={() => { load(); loadSub() }} />
           {!readOnly ? (
             <Button size="small" icon={<CalculatorOutlined />} onClick={() => navigate('/periods?card=surtax')}>
               附加税测算
@@ -160,7 +160,7 @@ export default function Vat() {
               children: (
                 <Row gutter={16}>
                   <Col span={isSmall ? 15 : 14}>
-                    <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 6 }}>
+                    <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>
                       {isSmall
                         ? '简易计税按征收率分档（不含税销售额 × 征收率，附列资料一取数）'
                         : '销项按税率分档（附列资料一取数）'}
@@ -178,7 +178,7 @@ export default function Vat() {
                         { title: isSmall ? '应纳税额' : '销项税额', dataIndex: 'tax', className: 'num', render: (v) => fmt(v) },
                       ]}
                       summary={(rows) => (
-                        <Table.Summary.Row style={{ fontWeight: 600, background: '#fafafa' }}>
+                        <Table.Summary.Row style={{ fontWeight: 600, background: 'var(--surface-soft)' }}>
                           <Table.Summary.Cell index={0}>合计</Table.Summary.Cell>
                           <Table.Summary.Cell index={1} className="num">
                             {fmt(rows.reduce((s, r) => s + r.sales, 0))}
@@ -196,14 +196,14 @@ export default function Vat() {
                         <div><span>简易计税应纳税额</span><b className="mono-num">{fmt(book?.output_tax)}</b></div>
                         <div>
                           <span>免征增值税</span>
-                          <b className="mono-num" style={{ color: book?.exempt_amount ? '#1a7f45' : '#6b7280' }}>
+                          <b className="mono-num" style={{ color: book?.exempt_amount ? 'var(--success)' : 'var(--muted)' }}>
                             {fmt(book?.exempt_amount)}
                           </b>
                         </div>
                       </div>
                     ) : (
                       <>
-                        <div style={{ fontSize: 12, color: '#6b7280', margin: '18px 0 6px' }}>
+                        <div style={{ fontSize: 12, color: 'var(--muted)', margin: '18px 0 6px' }}>
                           进项按税率分档（附列资料二取数）
                         </div>
                         <Table
@@ -218,7 +218,7 @@ export default function Vat() {
                             { title: '进项税额', dataIndex: 'amount', className: 'num', render: (v) => fmt(v) },
                           ]}
                           summary={(rows) => (
-                            <Table.Summary.Row style={{ fontWeight: 600, background: '#fafafa' }}>
+                            <Table.Summary.Row style={{ fontWeight: 600, background: 'var(--surface-soft)' }}>
                               <Table.Summary.Cell index={0}>合计</Table.Summary.Cell>
                               <Table.Summary.Cell index={1} className="num">
                                 {fmt(rows.reduce((s, r) => s + r.amount, 0))}
@@ -236,7 +236,7 @@ export default function Vat() {
                     )}
                   </Col>
                   <Col span={isSmall ? 9 : 10}>
-                    <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 8 }}>
+                    <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>
                       手工调整项（账面无法自动区分的情况）
                     </div>
                     <Form form={form} layout="vertical" size="small" disabled={readOnly}>
@@ -274,16 +274,16 @@ export default function Vat() {
                         <div>月销售额（不含税）：<b className="mono-num">{fmt(book?.total_sales)}</b></div>
                         <div>月起征点：<b className="mono-num">{fmt(book?.threshold)}</b></div>
                         <div>简易计税应纳税额：<b className="mono-num">{fmt(book?.output_tax)}</b></div>
-                        <div style={{ color: book?.exempt_amount ? '#1a7f45' : '#6b7280' }}>
+                        <div style={{ color: book?.exempt_amount ? 'var(--success)' : 'var(--muted)' }}>
                           免征增值税：<b className="mono-num">{fmt(book?.exempt_amount)}</b>
                           {book?.is_exempt ? '（未超过起征点，全额免征）' : ''}
                         </div>
                         <div>本期应纳税额：<b className="mono-num">{fmt(book?.payable)}</b></div>
                         <div>本期已缴：<b className="mono-num">{fmt(book?.paid)}</b></div>
-                        <div style={{ color: book?.unpaid ? '#c0392b' : '#1a7f45' }}>
+                        <div style={{ color: book?.unpaid ? 'var(--danger)' : 'var(--success)' }}>
                           欠缴（未缴）：<b className="mono-num">{fmt(book?.unpaid)}</b>
                         </div>
-                        <div style={{ marginTop: 6, color: '#667085', lineHeight: 1.7 }}>
+                        <div style={{ marginTop: 6, color: 'var(--muted)', lineHeight: 1.7 }}>
                           小规模纳税人适用简易计税，不抵扣进项税、不设留抵；通过 2221.18「简易计税」科目归集。
                           {book?.is_exempt ? '本期符合免征条件，请于期末处理生成「结转免征增值税」凭证。' : ''}
                         </div>
@@ -294,7 +294,7 @@ export default function Vat() {
                         <div>可抵扣进项：<b className="mono-num">{fmt(book?.deductible)}</b></div>
                         <div>账面应交（2221.01）：<b className="mono-num">{fmt(book?.book_payable)}</b></div>
                         <div>账面留抵（2221.01）：<b className="mono-num">{fmt(book?.book_credit)}</b></div>
-                        <div style={{ color: book?.diff ? '#c0392b' : '#1a7f45' }}>
+                        <div style={{ color: book?.diff ? 'var(--danger)' : 'var(--success)' }}>
                           账实差异：<b className="mono-num">{fmt(book?.diff)}</b>
                           {book?.diff ? '（检查涉税科目或转出凭证）' : '（一致）'}
                         </div>
@@ -321,8 +321,8 @@ export default function Vat() {
                         <div><span>销售额（不含税）</span><b className="mono-num">{fmt(decl.small_scale.sales)}</b></div>
                         <div><span>月起征点</span><b className="mono-num">{fmt(decl.small_scale.threshold)}</b></div>
                         <div><span>简易计税应纳税额</span><b className="mono-num">{fmt(decl.small_scale.output_tax)}</b></div>
-                        <div><span>免征增值税</span><b className="mono-num" style={{ color: decl.small_scale.exempt_amount ? '#1a7f45' : '#6b7280' }}>{fmt(decl.small_scale.exempt_amount)}</b></div>
-                        <div><span>本期应纳税额</span><b className="mono-num" style={{ color: '#c0392b' }}>{fmt(decl.small_scale.payable)}</b></div>
+                        <div><span>免征增值税</span><b className="mono-num" style={{ color: decl.small_scale.exempt_amount ? 'var(--success)' : 'var(--muted)' }}>{fmt(decl.small_scale.exempt_amount)}</b></div>
+                        <div><span>本期应纳税额</span><b className="mono-num" style={{ color: 'var(--danger)' }}>{fmt(decl.small_scale.payable)}</b></div>
                         <div><span>已缴 / 未缴</span><b className="mono-num">{fmt(decl.small_scale.paid)} / {fmt(decl.small_scale.unpaid)}</b></div>
                       </div>
                     </div>
@@ -350,13 +350,13 @@ export default function Vat() {
                             ))}
                           </tbody>
                         </table>
-                        <div style={{ marginTop: 12, fontSize: 12, color: '#6b7280' }}>
+                        <div style={{ marginTop: 12, fontSize: 12, color: 'var(--muted)' }}>
                           第 34 行大于 0 表示本期需补缴，小于 0 表示可退或结转下期。
                         </div>
                       </div>
                     </Col>
                     <Col span={12}>
-                      <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 6 }}>
+                      <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>
                         {decl.small_scale ? '附列资料一（简易计税征收率明细）' : '附列资料一（销项明细）'}
                       </div>
                       <table className="fin">
@@ -377,7 +377,7 @@ export default function Vat() {
                               </tr>
                             ))
                           ) : (
-                            <tr><td colSpan={3} style={{ textAlign: 'center', color: '#9ca3af' }}>本期无销售额</td></tr>
+                            <tr><td colSpan={3} style={{ textAlign: 'center', color: 'var(--muted-soft)' }}>本期无销售额</td></tr>
                           )}
                           <tr className="bold">
                             <td style={{ textAlign: 'center' }}>合计</td>
@@ -389,7 +389,7 @@ export default function Vat() {
 
                       {decl.small_scale ? (
                         <>
-                          <div style={{ fontSize: 12, color: '#6b7280', margin: '16px 0 6px' }}>附列资料二（进项明细）</div>
+                          <div style={{ fontSize: 12, color: 'var(--muted)', margin: '16px 0 6px' }}>附列资料二（进项明细）</div>
                           <Alert
                             type="info" showIcon
                             message="小规模纳税人适用简易计税，不抵扣进项税额，无需填报进项明细。"
@@ -398,7 +398,7 @@ export default function Vat() {
                         </>
                       ) : (
                         <>
-                          <div style={{ fontSize: 12, color: '#6b7280', margin: '16px 0 6px' }}>附列资料二（进项明细）</div>
+                          <div style={{ fontSize: 12, color: 'var(--muted)', margin: '16px 0 6px' }}>附列资料二（进项明细）</div>
                           <table className="fin">
                             <thead>
                               <tr>
@@ -415,7 +415,7 @@ export default function Vat() {
                                   </tr>
                                 ))
                               ) : (
-                                <tr><td colSpan={2} style={{ textAlign: 'center', color: '#9ca3af' }}>本期无进项</td></tr>
+                                <tr><td colSpan={2} style={{ textAlign: 'center', color: 'var(--muted-soft)' }}>本期无进项</td></tr>
                               )}
                               {decl.sheet2.transfer_out ? (
                                 <tr>
@@ -432,7 +432,7 @@ export default function Vat() {
                         </>
                       )}
 
-                      <div style={{ fontSize: 12, color: '#6b7280', margin: '16px 0 6px' }}>附加税费（以应纳增值税为基数）</div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)', margin: '16px 0 6px' }}>附加税费（以应纳增值税为基数）</div>
                       <table className="fin">
                         <thead>
                           <tr>
@@ -483,31 +483,31 @@ export default function Vat() {
                     { title: '销项 / 简易计税', dataIndex: 'output', className: 'num', render: (v) => (v ? fmt(v) : '') },
                     {
                       title: '免征增值税', dataIndex: 'exempt', className: 'num',
-                      render: (v) => (v ? <span style={{ color: '#1a7f45' }}>{fmt(v)}</span> : ''),
+                      render: (v) => (v ? <span style={{ color: 'var(--success)' }}>{fmt(v)}</span> : ''),
                     },
                     { title: '进项税额', dataIndex: 'input', className: 'num', render: (v) => (v ? fmt(v) : '') },
                     { title: '进项转出', dataIndex: 'transfer_out', className: 'num', render: (v) => (v ? fmt(v) : '') },
                     {
                       title: '应纳税额', dataIndex: 'payable', className: 'num',
-                      render: (v) => (v ? <b style={{ color: '#c0392b' }}>{fmt(v)}</b> : ''),
+                      render: (v) => (v ? <b style={{ color: 'var(--danger)' }}>{fmt(v)}</b> : ''),
                     },
                     {
                       title: '期末留抵', dataIndex: 'closing_credit', className: 'num',
-                      render: (v) => (v ? <span style={{ color: '#e08a00' }}>{fmt(v)}</span> : ''),
+                      render: (v) => (v ? <span style={{ color: 'var(--warning)' }}>{fmt(v)}</span> : ''),
                     },
                     { title: '已缴', dataIndex: 'paid', className: 'num', render: (v) => (v ? fmt(v) : '') },
                     {
                       title: '欠缴', dataIndex: 'unpaid', className: 'num',
-                      render: (v) => (v ? <span style={{ color: '#c0392b' }}>{fmt(v)}</span> : ''),
+                      render: (v) => (v ? <span style={{ color: 'var(--danger)' }}>{fmt(v)}</span> : ''),
                     },
                   ]}
                   summary={() => (
-                    <Table.Summary.Row style={{ fontWeight: 600, background: '#fafafa' }}>
+                    <Table.Summary.Row style={{ fontWeight: 600, background: 'var(--surface-soft)' }}>
                       <Table.Summary.Cell index={0}>全年</Table.Summary.Cell>
                       <Table.Summary.Cell index={1} />
                       <Table.Summary.Cell index={2} className="num">{fmt(year.total.sales)}</Table.Summary.Cell>
                       <Table.Summary.Cell index={3} className="num">{fmt(year.total.output)}</Table.Summary.Cell>
-                      <Table.Summary.Cell index={4} className="num" style={{ color: '#1a7f45' }}>{fmt(year.total.exempt)}</Table.Summary.Cell>
+                      <Table.Summary.Cell index={4} className="num" style={{ color: 'var(--success)' }}>{fmt(year.total.exempt)}</Table.Summary.Cell>
                       <Table.Summary.Cell index={5} className="num">{fmt(year.total.input)}</Table.Summary.Cell>
                       <Table.Summary.Cell index={6} />
                       <Table.Summary.Cell index={7} className="num">{fmt(year.total.payable)}</Table.Summary.Cell>

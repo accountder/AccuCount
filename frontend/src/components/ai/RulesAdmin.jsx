@@ -265,7 +265,7 @@ export default function RulesAdmin({ aiMeta, onMetaChange }) {
               <InputNumber style={{ width: '100%' }} precision={0} />
             </Form.Item>
             <Form.Item label="启用" name="enabled" valuePropName="checked">
-              <Switch />
+              <Switch aria-label="启用状态" />
             </Form.Item>
             <Form.Item label="适用进销项（留空=不限）" name="direction">
               <Select allowClear placeholder="不限方向" options={optList(aiMeta?.options?.directions)} />
@@ -308,7 +308,7 @@ export default function RulesAdmin({ aiMeta, onMetaChange }) {
             valuePropName="checked"
             extra="勾选后无需关键词，仅在没有任何普通规则命中时使用；通常只保留一条。"
           >
-            <Switch />
+            <Switch aria-label="启用状态" />
           </Form.Item>
           <Form.Item label="备注" name="remark">
             <Input.TextArea rows={2} maxLength={200} />

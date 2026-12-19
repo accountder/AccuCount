@@ -165,7 +165,7 @@ export default function TaxPolicyPanel({ onChanged }) {
           {!readOnly ? <a onClick={() => openEdit(r)}>编辑</a> : null}
           {!readOnly ? (
             <Popconfirm title="删除该身份期间？" description="删除后该期间将回退到更早的身份期间或企业档案默认身份。" onConfirm={() => doDelete(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -209,11 +209,11 @@ export default function TaxPolicyPanel({ onChanged }) {
 
       <div className="inv-toolbar">
         <Space wrap size={8}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: '#344054' }}>纳税人身份生效期间</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-soft)' }}>纳税人身份生效期间</span>
           <span className="mfg-toolbar-hint">按生效起止日期自动匹配每个税款所属期</span>
         </Space>
         <Space>
-          <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={load} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新纳税人身份期间" loading={loading} onClick={load} />
           {!readOnly ? (
             <Button size="small" type="primary" icon={<PlusOutlined />} onClick={openNew}>新增身份期间</Button>
           ) : null}

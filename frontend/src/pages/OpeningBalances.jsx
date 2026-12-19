@@ -274,7 +274,7 @@ export default function OpeningBalances() {
           placeholder="客户 / 供应商名称"
           onChange={(event) => setCell(row._key, 'aux_name', event.target.value)}
         />
-      ) : <span style={{ color: '#9ca3af' }}>—</span>,
+      ) : <span style={{ color: 'var(--muted-soft)' }}>—</span>,
     },
     { title: '方向', dataIndex: 'direction', width: 60, render: (value) => value === 'dr' ? '借' : '贷' },
     {
@@ -334,7 +334,7 @@ export default function OpeningBalances() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">期初余额</div>
+          <h1 className="page-title">期初余额</h1>
           <div className="page-desc">按科目大类录入启用日余额；上级科目可手工填写，也可恢复自动汇总</div>
         </div>
         <Space wrap>
@@ -369,14 +369,14 @@ export default function OpeningBalances() {
             title="差额"
             value={totals.diff}
             precision={2}
-            valueStyle={{ color: totals.balanced ? '#1a7f45' : '#b42318' }}
+            valueStyle={{ color: totals.balanced ? 'var(--success)' : 'var(--danger)' }}
           />
         </Card>
         <Card size="small" bordered={false}>
           <Statistic
             title="状态"
             value={confirmed ? '已确认' : '草稿'}
-            valueStyle={{ color: confirmed ? '#1a7f45' : '#8a5a00', fontSize: 22 }}
+            valueStyle={{ color: confirmed ? 'var(--success)' : 'var(--warning)', fontSize: 22 }}
           />
         </Card>
       </div>

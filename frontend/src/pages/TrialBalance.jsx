@@ -78,12 +78,12 @@ export default function TrialBalance() {
     <div>
       <div className="page-head">
         <div>
-          <div className="page-title">科目余额表</div>
+          <h1 className="page-title">科目余额表</h1>
           <div className="page-desc">{reportLabel(sel)} · 点击科目名称可看明细账 · 数据仅含已记账凭证</div>
         </div>
         <Space>
           <ReportPeriod value={sel} onChange={setSel} />
-          <span style={{ fontSize: 12, color: '#6b7280' }}>级次</span>
+          <span style={{ fontSize: 12, color: 'var(--muted)' }}>级次</span>
           <Segmented
             size="small"
             value={level}
@@ -95,9 +95,9 @@ export default function TrialBalance() {
               { label: '全部', value: 99 },
             ]}
           />
-          <span style={{ fontSize: 12, color: '#6b7280' }}>只看有发生</span>
-          <Switch size="small" checked={onlyUsed} onChange={setOnlyUsed} />
-          <Button size="small" icon={<ReloadOutlined />} onClick={load} />
+          <span style={{ fontSize: 12, color: 'var(--muted)' }}>只看有发生</span>
+          <Switch size="small" checked={onlyUsed} onChange={setOnlyUsed} aria-label="只看有发生额的科目" />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新科目余额表" onClick={load} />
           <Button size="small" type="primary" ghost icon={<ExportOutlined />} loading={exporting} onClick={doExport}>
             导出 Excel
           </Button>
@@ -115,7 +115,7 @@ export default function TrialBalance() {
           scroll={{ y: 'calc(100vh - 300px)', x: 980 }}
           summary={() => (
             <Table.Summary>
-              <Table.Summary.Row style={{ fontWeight: 600, background: '#fafafa' }}>
+              <Table.Summary.Row style={{ fontWeight: 600, background: 'var(--surface-soft)' }}>
                 <Table.Summary.Cell index={0} colSpan={2}>
                   合计
                 </Table.Summary.Cell>
@@ -139,7 +139,7 @@ export default function TrialBalance() {
       >
         {ledger ? (
           <>
-            <div style={{ marginBottom: 10, fontSize: 12, color: '#6b7280' }}>
+            <div style={{ marginBottom: 10, fontSize: 12, color: 'var(--muted)' }}>
               期初余额 <b className="mono-num">{fmt(ledger.opening)}</b> ·
               本期借方 <b className="mono-num">{fmt(ledger.total_debit)}</b> ·
               本期贷方 <b className="mono-num">{fmt(ledger.total_credit)}</b> ·

@@ -197,7 +197,7 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
         const total = (r.lines || []).reduce((s, l) => s + Number(l.qty || 0), 0)
         const done = (r.lines || []).reduce((s, l) => s + Number(l.done_qty || 0), 0)
         return (
-          <span style={{ fontSize: 12, color: done >= total && total > 0 ? '#067647' : '#475467' }}>
+          <span style={{ fontSize: 12, color: done >= total && total > 0 ? 'var(--success)' : 'var(--ink-soft)' }}>
             {qtyText(done)} / {qtyText(total)}
           </span>
         )
@@ -221,15 +221,15 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
                 <a>提交</a>
               </Popconfirm>
             ) : null}
-            {!readOnly && canPush ? <a style={{ color: '#1f4f7a' }} onClick={() => openPush(r)}>下推{KL.entryShort}</a> : null}
+            {!readOnly && canPush ? <a style={{ color: 'var(--brand)' }} onClick={() => openPush(r)}>下推{KL.entryShort}</a> : null}
             {!readOnly && (r.status === 'draft' || r.status === 'submitted') ? (
               <Popconfirm title="取消订单？" onConfirm={() => doCancel(r)}>
-                <a style={{ color: '#b45309' }}>取消</a>
+                <a style={{ color: 'var(--warning)' }}>取消</a>
               </Popconfirm>
             ) : null}
             {!readOnly && r.status === 'draft' ? (
               <Popconfirm title="删除草稿？" onConfirm={() => doDelete(r)}>
-                <a style={{ color: '#c0392b' }}>删除</a>
+                <a style={{ color: 'var(--danger)' }}>删除</a>
               </Popconfirm>
             ) : null}
           </Space>
@@ -247,7 +247,7 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
           <Input
             size="small"
             allowClear
-            prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="订单号 / 备注"
             style={{ width: 190 }}
             value={qInput}
@@ -261,11 +261,11 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
             onChange={setStatusFilter}
             options={Object.entries(STATUS).map(([value, x]) => ({ value, label: x.label }))}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load()} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新购销订单" onClick={() => load()} />
         </Space>
         <Space>
           {!tm?.partners?.some((p) => p.ptype === KL.partnerType) ? (
-            <span style={{ fontSize: 12, color: '#b45309' }}>
+            <span style={{ fontSize: 12, color: 'var(--warning)' }}>
               暂无{KL.partner}：打开单据后可在{KL.partner}下拉底部直接「新增{KL.partner}」
             </span>
           ) : null}
@@ -359,7 +359,7 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
                 },
                 { title: '数量', dataIndex: 'qty', width: 86, align: 'right', render: (v, l) => <span className="mono-num">{qtyText(v)} {l.uom}</span> },
                 { title: '已下推', dataIndex: 'done_qty', width: 76, align: 'right', render: (v) => <span className="mono-num">{qtyText(v)}</span> },
-                { title: '待下推', dataIndex: 'remain_qty', width: 76, align: 'right', render: (v) => <span className="mono-num" style={{ color: Number(v) > 0 ? '#b54708' : '#98a2b3' }}>{qtyText(v)}</span> },
+                { title: '待下推', dataIndex: 'remain_qty', width: 76, align: 'right', render: (v) => <span className="mono-num" style={{ color: Number(v) > 0 ? 'var(--warning)' : 'var(--muted-soft)' }}>{qtyText(v)}</span> },
                 { title: '不含税单价', dataIndex: 'unit_price', width: 96, align: 'right', render: (v) => <span className="mono-num">{money(v)}</span> },
                 { title: '税率', dataIndex: 'tax_rate', width: 62, render: (v) => taxRateLabel(tm, v) },
                 { title: '金额', dataIndex: 'amount', width: 100, align: 'right', render: (v) => <span className="mono-num">{money(v)}</span> },
@@ -421,7 +421,7 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
                       >
                         <Input size="small" placeholder="批次号" />
                       </Form.Item>
-                    ) : <span style={{ color: '#98a2b3' }}>—</span>
+                    ) : <span style={{ color: 'var(--muted-soft)' }}>—</span>
                   ),
                 },
               ]}

@@ -138,7 +138,7 @@ export default function BatchImport({ aiMeta }) {
       dataIndex: 'filename',
       ellipsis: true,
       render: (v, r) => (
-        <span><FileExcelOutlined style={{ color: '#1d7a4f', marginRight: 6 }} />{v}<span className="ai-sub"> · {String(r.format || '').toUpperCase()}</span></span>
+        <span><FileExcelOutlined style={{ color: 'var(--success)', marginRight: 6 }} />{v}<span className="ai-sub"> · {String(r.format || '').toUpperCase()}</span></span>
       ),
     },
     {

@@ -26,18 +26,23 @@ export default function Login({ onOk }) {
 
   return (
     <div className="login-shell">
-      <section className="login-story">
-        <div className="login-story-content">
+      <aside className="login-rail">
+        <div className="login-rail-top">
           <div className="login-brand">
             <span className="brand-mark"><AccountBookOutlined /></span>
-            AccuCount
+            <span className="login-brand-name">AccuCount</span>
           </div>
-          <div className="login-eyebrow">小企业财务核算</div>
-          <h1 className="login-title">准确入账，<br />让经营更清晰。</h1>
+          <span className="login-edition">企业财务核算工作台</span>
+        </div>
+
+        <div className="login-rail-main">
+          <div className="login-eyebrow">复式记账 · 业财一体</div>
+          <h1 className="login-title">把每一笔业务，<br />记成一本清楚的账。</h1>
           <p className="login-description">
-            面向中国小微企业的轻量财务核算引擎。从复式记账到财务报表，
-            把每一笔业务沉淀为可查、可核、可追溯的账务数据。
+            凭证、账簿、报表、进销存、生产与税务核算在同一账套内完成，
+            每笔记录可查、可核、可追溯。
           </p>
+
           <div className="login-ledger" aria-label="复式记账平衡示意">
             <div className="login-ledger-head">
               <span>业务事实</span>
@@ -61,33 +66,45 @@ export default function Login({ onOk }) {
             </div>
           </div>
         </div>
-      </section>
 
-      <section className="login-panel">
+        <div className="login-rail-foot">
+          <span>小企业会计准则</span>
+          <span>账套数据本地存储</span>
+        </div>
+      </aside>
+
+      <main className="login-panel">
         <div className="login-card">
+          <div className="login-mobile-brand">
+            <span className="brand-mark"><AccountBookOutlined /></span>
+            <span>
+              <strong>AccuCount</strong>
+              <em>复式记账 · 业财一体</em>
+            </span>
+          </div>
           <div className="login-card-head">
-            <div className="login-card-logo"><AccountBookOutlined /></div>
-            <div className="brand-title">登录 AccuCount</div>
-            <div className="brand-sub">使用你的账套账号进入财务工作台</div>
+            <div className="login-card-eyebrow">账套登录</div>
+            <h2 className="brand-title">登录 AccuCount</h2>
+            <p className="brand-sub">使用分配给你的账号进入当前账套。</p>
           </div>
 
-          <Form layout="vertical" onFinish={submit} initialValues={{ username: 'admin' }}>
+          <Form layout="vertical" onFinish={submit} initialValues={{ username: 'admin' }} requiredMark={false}>
             <Form.Item name="username" label="用户名" rules={[{ required: true, message: '请输入用户名' }]}>
-              <Input size="large" prefix={<UserOutlined />} placeholder="用户名" autoComplete="username" />
+              <Input prefix={<UserOutlined />} placeholder="用户名" autoComplete="username" />
             </Form.Item>
             <Form.Item name="password" label="密码" rules={[{ required: true, message: '请输入密码' }]}>
-              <Input.Password size="large" prefix={<LockOutlined />} placeholder="密码" autoComplete="current-password" />
+              <Input.Password prefix={<LockOutlined />} placeholder="密码" autoComplete="current-password" />
             </Form.Item>
-            <Button type="primary" htmlType="submit" size="large" block loading={loading} style={{ marginTop: 6, height: 44 }}>
-              登 录
+            <Button type="primary" htmlType="submit" block loading={loading} style={{ marginTop: 4, height: 36 }}>
+              登录
             </Button>
           </Form>
 
           <div className="login-hint">
-            初始账号 admin / admin123。首次登录后请立即在右上角“修改密码”中更换密码。
+            初始账号 admin / admin123。首次登录后请在右上角「修改密码」中更换密码。
           </div>
         </div>
-      </section>
+      </main>
     </div>
   )
 }

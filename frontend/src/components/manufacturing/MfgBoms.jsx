@@ -178,7 +178,7 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
   }
 
   const lineSummary = (bom) => {
-    if (!bom.lines?.length) return <span style={{ color: '#98a2b3' }}>—</span>
+    if (!bom.lines?.length) return <span style={{ color: 'var(--muted-soft)' }}>—</span>
     return (
       <span className="mfg-lines-text">
         {bom.lines.map((l) => (
@@ -206,7 +206,7 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
       render: (_, r) => (
         <div>
           <div><span className="mono-num">{r.item_code}</span> {r.item_name}</div>
-          <div style={{ fontSize: 11, color: '#98a2b3' }}>产出 {qtyText(r.qty)} {r.uom} · 版本 {r.version}</div>
+          <div style={{ fontSize: 11, color: 'var(--muted-soft)' }}>产出 {qtyText(r.qty)} {r.uom} · 版本 {r.version}</div>
         </div>
       ),
     },
@@ -226,10 +226,10 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
           ) : null}
           {!readOnly ? (
             r.referenced ? (
-              <span style={{ color: '#b8c0cc', fontSize: 12 }} title="已被生产工单引用，不可删除">删除</span>
+              <span style={{ color: 'var(--muted-soft)', fontSize: 12 }} title="已被生产工单引用，不可删除">删除</span>
             ) : (
               <Popconfirm title="删除该 BOM？" onConfirm={() => doDelete(r)}>
-                <a style={{ color: '#c0392b' }}>删除</a>
+                <a style={{ color: 'var(--danger)' }}>删除</a>
               </Popconfirm>
             )
           ) : null}
@@ -243,13 +243,13 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
       <div className="inv-toolbar">
         <Space wrap size={8}>
           <Input
-            size="small" allowClear prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            size="small" allowClear prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="BOM 单号 / 备注" style={{ width: 190 }}
             value={qInput} onChange={(e) => setQInput(e.target.value)}
             onPressEnter={() => setQ(qInput)}
           />
           <Button size="small" onClick={() => setQ(qInput)}>查询</Button>
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load()} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新 BOM 列表" onClick={() => load()} />
         </Space>
         <Space>
           {!readOnly ? (
@@ -306,7 +306,7 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
             </Form.Item>
           </div>
           {productLine ? (
-            <div style={{ marginBottom: 8, fontSize: 12, color: '#667085' }}>
+            <div style={{ marginBottom: 8, fontSize: 12, color: 'var(--muted)' }}>
               成品：<b>{productLine}</b>（单位用量按 1 单位产出的原料消耗，含标准损耗率）
             </div>
           ) : null}
@@ -385,7 +385,7 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
           </div>
         </Form>
         {!locked ? null : (
-          <div style={{ marginTop: 12, fontSize: 12, color: '#98a2b3' }}>
+          <div style={{ marginTop: 12, fontSize: 12, color: 'var(--muted-soft)' }}>
             <EditOutlined /> 提示：需修改配方时请停用旧 BOM 并新建版本。
           </div>
         )}

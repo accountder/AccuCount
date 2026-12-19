@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   App as AntApp,
@@ -10,11 +10,13 @@ import {
   Grid,
   Layout,
   Menu,
+  Result,
   Spin,
   Tag,
 } from 'antd'
 import {
   AccountBookOutlined,
+  AppstoreOutlined,
   AuditOutlined,
   BarChartOutlined,
   ClockCircleOutlined,
@@ -67,6 +69,7 @@ import Inventory from './pages/Inventory'
 import Trade from './pages/Trade'
 import Manufacturing from './pages/Manufacturing'
 import AiTax from './pages/AiTax'
+import Modules from './pages/Modules'
 
 const { Header, Sider, Content } = Layout
 
@@ -84,13 +87,13 @@ const BASE_MENU = [
     type: 'group',
     label: '业务核算',
     children: [
-      { key: '/purchase', icon: <ShoppingCartOutlined />, label: '采购管理' },
-      { key: '/sales', icon: <ShopOutlined />, label: '销售管理' },
-      { key: '/manufacturing', icon: <ToolOutlined />, label: '生产管理' },
-      { key: '/inventory', icon: <DatabaseOutlined />, label: '库存管理' },
+      { key: '/purchase', icon: <ShoppingCartOutlined />, label: '采购管理', module: 'trade' },
+      { key: '/sales', icon: <ShopOutlined />, label: '销售管理', module: 'trade' },
+      { key: '/manufacturing', icon: <ToolOutlined />, label: '生产管理', module: 'manufacturing' },
+      { key: '/inventory', icon: <DatabaseOutlined />, label: '库存管理', module: 'inventory' },
       { key: '/partners', icon: <TeamOutlined />, label: '往来单位' },
       { key: '/aging', icon: <ClockCircleOutlined />, label: '账龄分析' },
-      { key: '/assets', icon: <ProfileOutlined />, label: '固定资产' },
+      { key: '/assets', icon: <ProfileOutlined />, label: '固定资产', module: 'assets' },
       { key: '/vat', icon: <PercentageOutlined />, label: '增值税' },
     ],
   },
@@ -98,12 +101,12 @@ const BASE_MENU = [
     type: 'group',
     label: 'AI 财税',
     children: [
-      { key: '/ai/intake', icon: <InboxOutlined />, label: '票据收件箱' },
-      { key: '/ai/import', icon: <CloudUploadOutlined />, label: '批量导入' },
-      { key: '/ai/invoices', icon: <FileSearchOutlined />, label: '发票台账' },
-      { key: '/ai/drafts', icon: <FileDoneOutlined />, label: '凭证草稿' },
-      { key: '/ai/reconcile', icon: <AuditOutlined />, label: '核对中心' },
-      { key: '/ai/rules', icon: <ControlOutlined />, label: 'AI 规则' },
+      { key: '/ai/intake', icon: <InboxOutlined />, label: '票据收件箱', module: 'ai_tax' },
+      { key: '/ai/import', icon: <CloudUploadOutlined />, label: '批量导入', module: 'ai_tax' },
+      { key: '/ai/invoices', icon: <FileSearchOutlined />, label: '发票台账', module: 'ai_tax' },
+      { key: '/ai/drafts', icon: <FileDoneOutlined />, label: '凭证草稿', module: 'ai_tax' },
+      { key: '/ai/reconcile', icon: <AuditOutlined />, label: '核对中心', module: 'ai_tax' },
+      { key: '/ai/rules', icon: <ControlOutlined />, label: 'AI 规则', module: 'ai_tax' },
     ],
   },
   {
@@ -131,16 +134,52 @@ const ADMIN_MENU = [
     type: 'group',
     label: '系统管理',
     children: [
+      { key: '/modules', icon: <AppstoreOutlined />, label: '功能模块' },
       { key: '/users', icon: <UserOutlined />, label: '账号与权限' },
       { key: '/audit-logs', icon: <AuditOutlined />, label: '操作日志' },
     ],
   },
 ]
 
-const ROLE_TAG = {
-  admin: { color: 'red', label: '管理员' },
-  accountant: { color: 'blue', label: '会计' },
-  viewer: { color: 'default', label: '只读' },
+const MODULE_TITLES = {
+  inventory: '库存管理',
+  trade: '采购与销售',
+  manufacturing: '生产管理',
+  assets: '固定资产',
+  ai_tax: 'AI 财税',
+}
+
+function filterMenuByModules(menu, enabledModules) {
+  return menu
+    .map((group) => ({
+      ...group,
+      children: (group.children || []).filter((item) => !item.module || enabledModules.has(item.module)),
+    }))
+    .filter((group) => group.children.length > 0)
+}
+
+function ModuleGate({ module, children }) {
+  const { enabledModules, user } = useContext(AppCtx)
+  const nav = useNavigate()
+  if (enabledModules?.has(module)) return children
+  return (
+    <Result
+      status="info"
+      title="模块未启用"
+      subTitle={`「${MODULE_TITLES[module] || module}」当前已停用，历史数据仍完整保留，需要时可由管理员重新启用。`}
+      extra={user?.role === 'admin' ? (
+        <Button type="primary" onClick={() => nav('/modules')}>前往功能模块</Button>
+      ) : (
+        <Button onClick={() => nav('/')}>返回概览</Button>
+      )}
+    />
+  )
+}
+
+const ROLE_LABEL = {
+  admin: '管理员',
+  accountant: '会计',
+  viewer: '只读',
 }
 
 function pickDefaultPeriod(meta) {
@@ -162,7 +201,7 @@ function Brand({ collapsed = false, onClose }) {
         </div>
       ) : null}
       {onClose ? (
-        <Button className="drawer-close" type="text" icon={<MenuFoldOutlined />} onClick={onClose} />
+        <Button className="drawer-close" type="text" aria-label="关闭导航" icon={<MenuFoldOutlined />} onClick={onClose} />
       ) : null}
     </div>
   )
@@ -184,7 +223,7 @@ function SideNav({ menuItems, selected, collapsed = false, onNavigate, onClose }
       {!collapsed ? (
         <div className="side-footer">
           <span>小企业会计准则</span>
-          <span>v0.6.0</span>
+          <span>v0.8.1</span>
         </div>
       ) : null}
     </div>
@@ -201,10 +240,17 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const isMobile = screens.lg === false
 
-  const menuItems = useMemo(
-    () => (user?.role === 'admin' ? [...BASE_MENU, ...ADMIN_MENU] : BASE_MENU),
-    [user?.role],
+  const enabledModules = useMemo(
+    () => new Set(meta.modules || []),
+    [meta.modules],
   )
+
+  const menuItems = useMemo(() => {
+    const base = filterMenuByModules(BASE_MENU, enabledModules)
+    return user?.role === 'admin'
+      ? [...base, ...filterMenuByModules(ADMIN_MENU, enabledModules)]
+      : base
+  }, [user?.role, enabledModules])
 
   const period = meta.open_period || pickDefaultPeriod(meta)
 
@@ -224,9 +270,10 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
       period,
       user,
       readOnly: user?.role === 'viewer',
+      enabledModules,
       onUserUpdated,
     }),
-    [meta, reloadMeta, period, user, onUserUpdated],
+    [meta, reloadMeta, period, user, enabledModules, onUserUpdated],
   )
 
   const selected = useMemo(() => {
@@ -239,7 +286,7 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
     return keys.find((key) => loc.pathname.startsWith(key)) || '/'
   }, [loc.pathname, menuItems])
 
-  const role = ROLE_TAG[user?.role] || { color: 'default', label: user?.role || '用户' }
+  const roleLabel = ROLE_LABEL[user?.role] || user?.role || '用户'
 
   const onNavigate = ({ key }) => {
     nav(key)
@@ -269,8 +316,8 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
         {!isMobile ? (
           <Sider
             className="app-sider"
-            width={236}
-            collapsedWidth={76}
+            width={212}
+            collapsedWidth={56}
             collapsed={collapsed}
             trigger={null}
           >
@@ -289,6 +336,7 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
               <Button
                 className="header-icon-button"
                 type="text"
+                aria-label={isMobile ? '打开导航' : (collapsed ? '展开侧栏' : '收起侧栏')}
                 icon={isMobile ? <MenuOutlined /> : (collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />)}
                 onClick={() => (isMobile ? setDrawerOpen(true) : setCollapsed((v) => !v))}
               />
@@ -299,6 +347,10 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
             </div>
 
             <div className="header-actions">
+              <div className="header-period" title="当前会计期间">
+                <span>会计期间</span>
+                <strong>{period}</strong>
+              </div>
               <Dropdown
                 placement="bottomRight"
                 menu={{
@@ -314,14 +366,14 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
                 }}
               >
                 <button type="button" className="user-chip">
-                  <Avatar size={30} style={{ background: '#1f4f7a' }}>
+                  <Avatar size={26} style={{ background: 'var(--brand)' }}>
                     {(user?.name || user?.username || 'U').slice(0, 1)}
                   </Avatar>
                   <span className="user-copy">
                     <strong>{user?.name || user?.username}</strong>
                     <span>@{user?.username}</span>
                   </span>
-                  <Tag color={role.color}>{role.label}</Tag>
+                  <Tag bordered={false} className={`role-tag role-${user?.role || 'viewer'}`}>{roleLabel}</Tag>
                 </button>
               </Dropdown>
             </div>
@@ -341,27 +393,28 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
                 <Route path="/vouchers/new" element={user?.role === 'viewer' ? <Navigate to="/vouchers" replace /> : <VoucherEdit />} />
                 <Route path="/vouchers/:id" element={<VoucherEdit />} />
                 <Route path="/accounts" element={<Accounts />} />
-                <Route path="/purchase" element={<Trade kind="purchase" />} />
-                <Route path="/sales" element={<Trade kind="sales" />} />
-                <Route path="/manufacturing" element={<Manufacturing />} />
-                <Route path="/inventory" element={<Inventory />} />
+                <Route path="/purchase" element={<ModuleGate module="trade"><Trade kind="purchase" /></ModuleGate>} />
+                <Route path="/sales" element={<ModuleGate module="trade"><Trade kind="sales" /></ModuleGate>} />
+                <Route path="/manufacturing" element={<ModuleGate module="manufacturing"><Manufacturing /></ModuleGate>} />
+                <Route path="/inventory" element={<ModuleGate module="inventory"><Inventory /></ModuleGate>} />
                 <Route path="/opening" element={<OpeningBalances />} />
                 <Route path="/partners" element={<Partners />} />
                 <Route path="/aging" element={<Aging />} />
-                <Route path="/assets" element={<Assets />} />
+                <Route path="/assets" element={<ModuleGate module="assets"><Assets /></ModuleGate>} />
                 <Route path="/vat" element={<Vat />} />
-                <Route path="/ai" element={<Navigate to="/ai/intake" replace />} />
-                <Route path="/ai/intake" element={<AiTax tab="intake" />} />
-                <Route path="/ai/import" element={<AiTax tab="import" />} />
-                <Route path="/ai/invoices" element={<AiTax tab="invoices" />} />
-                <Route path="/ai/drafts" element={<AiTax tab="drafts" />} />
-                <Route path="/ai/reconcile" element={<AiTax tab="reconcile" />} />
-                <Route path="/ai/rules" element={<AiTax tab="rules" />} />
+                <Route path="/ai" element={<ModuleGate module="ai_tax"><Navigate to="/ai/intake" replace /></ModuleGate>} />
+                <Route path="/ai/intake" element={<ModuleGate module="ai_tax"><AiTax tab="intake" /></ModuleGate>} />
+                <Route path="/ai/import" element={<ModuleGate module="ai_tax"><AiTax tab="import" /></ModuleGate>} />
+                <Route path="/ai/invoices" element={<ModuleGate module="ai_tax"><AiTax tab="invoices" /></ModuleGate>} />
+                <Route path="/ai/drafts" element={<ModuleGate module="ai_tax"><AiTax tab="drafts" /></ModuleGate>} />
+                <Route path="/ai/reconcile" element={<ModuleGate module="ai_tax"><AiTax tab="reconcile" /></ModuleGate>} />
+                <Route path="/ai/rules" element={<ModuleGate module="ai_tax"><AiTax tab="rules" /></ModuleGate>} />
                 <Route path="/calculators" element={<Navigate to="/periods" replace />} />
                 <Route path="/reports/tb" element={<TrialBalance />} />
                 <Route path="/reports/bs" element={<BalanceSheet />} />
                 <Route path="/reports/pl" element={<Profit />} />
                 <Route path="/periods" element={<Periods />} />
+                <Route path="/modules" element={user?.role === 'admin' ? <Modules /> : <Navigate to="/" replace />} />
                 <Route path="/users" element={user?.role === 'admin' ? <Users /> : <Navigate to="/" replace />} />
                 <Route path="/audit-logs" element={user?.role === 'admin' ? <AuditLogs /> : <Navigate to="/" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
@@ -375,7 +428,7 @@ function Shell({ meta, reloadMeta, user, onLogout, onUserUpdated }) {
           open={isMobile && drawerOpen}
           onClose={() => setDrawerOpen(false)}
           placement="left"
-          width={280}
+          width={248}
           closable={false}
           styles={{ body: { padding: 0 }, header: { display: 'none' } }}
         >

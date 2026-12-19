@@ -29,6 +29,7 @@ from pathlib import Path
 from sqlalchemy import select
 
 from . import ai_parsers, ai_service
+from . import modules as module_service
 from .db import DATA_DIR, SessionLocal
 from .feishu_api import FeishuAPI, FeishuAPIError
 from .models_ai import IntakeMessage
@@ -294,6 +295,8 @@ class FeishuManager:
             self._log_file = None
 
     def _start_locked(self) -> None:
+        if not module_service.is_enabled("ai_tax.feishu"):
+            return
         cfg = load_config()
         if not (cfg.get("enabled") and cfg.get("app_id") and cfg.get("app_secret") and cfg.get("mode") == "long_connection"):
             return

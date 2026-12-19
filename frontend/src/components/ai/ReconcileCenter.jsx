@@ -98,7 +98,7 @@ export default function ReconcileCenter({ aiMeta }) {
     { title: '关联凭证', dataIndex: 'voucher_no', width: 100 },
     { title: '发票金额', dataIndex: 'invoice_total', width: 110, align: 'right', render: (v) => fmt(v) },
     { title: '凭证借方合计', dataIndex: 'voucher_total', width: 130, align: 'right', render: (v) => fmt(v) },
-    { title: '差额', dataIndex: 'diff', width: 100, align: 'right', render: (v) => <span style={{ color: '#b42318' }}>{fmt(v)}</span> },
+    { title: '差额', dataIndex: 'diff', width: 100, align: 'right', render: (v) => <span style={{ color: 'var(--danger)' }}>{fmt(v)}</span> },
   ]
 
   return (

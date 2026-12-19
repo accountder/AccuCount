@@ -242,7 +242,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
       render: (v, r) => (
         <div>
           <a className="mono-num" onClick={() => setDetail(r)}>{v}</a>
-          <div style={{ fontSize: 11, color: '#c0392b' }}>负数发票</div>
+          <div style={{ fontSize: 11, color: 'var(--danger)' }}>负数发票</div>
         </div>
       ),
     },
@@ -268,8 +268,8 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
       title: '价税合计', dataIndex: ['totals', 'gross'], width: 168, align: 'right',
       render: (v, r) => (
         <div>
-          <b className="mono-num" style={{ color: '#c0392b' }}>-{money(v)}</b>
-          <div style={{ fontSize: 11, color: '#98a2b3', whiteSpace: 'nowrap' }}>
+          <b className="mono-num" style={{ color: 'var(--danger)' }}>-{money(v)}</b>
+          <div style={{ fontSize: 11, color: 'var(--muted-soft)', whiteSpace: 'nowrap' }}>
             不含税 -{money(r.totals?.net)} · 税额 -{money(r.totals?.tax)}
           </div>
         </div>
@@ -290,12 +290,12 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
           ) : null}
           {!readOnly && r.status === 'submitted' ? (
             <Popconfirm title="取消红字发票？" description="将作废红字凭证并清理对应核销，原发票恢复可红冲额度。" onConfirm={() => doCancel(r)}>
-              <a style={{ color: '#b45309' }}>取消</a>
+              <a style={{ color: 'var(--warning)' }}>取消</a>
             </Popconfirm>
           ) : null}
           {!readOnly && r.status === 'draft' ? (
             <Popconfirm title="删除红字发票草稿？" onConfirm={() => doDelete(r)}>
-              <a style={{ color: '#c0392b' }}>删除</a>
+              <a style={{ color: 'var(--danger)' }}>删除</a>
             </Popconfirm>
           ) : null}
         </Space>
@@ -308,7 +308,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
       <div className="inv-toolbar">
         <Space wrap size={8}>
           <Input
-            size="small" allowClear prefix={<SearchOutlined style={{ color: '#98a2b3' }} />}
+            size="small" allowClear prefix={<SearchOutlined style={{ color: 'var(--muted-soft)' }} />}
             placeholder="红字发票号" style={{ width: 170 }}
             value={qInput} onChange={(e) => setQInput(e.target.value)}
             onPressEnter={() => { setQ(qInput); load(qInput, filters) }}
@@ -326,7 +326,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
             onChange={(v) => setFilters((f) => ({ ...f, period: v }))}
             options={(tm?.periods || []).map((p) => ({ value: p.code, label: p.code }))}
           />
-          <Button size="small" icon={<ReloadOutlined />} onClick={() => load()} />
+          <Button size="small" icon={<ReloadOutlined />} aria-label="刷新红字发票" onClick={() => load()} />
         </Space>
         <Space>
           {!readOnly ? (
@@ -462,7 +462,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
               部分红冲时按金额比例冲减，不改变原发票数量/库存。保存仅更新草稿，提交后才生成红字凭证并核销往来。
             </div>
             {Object.keys(maxByLine).length ? (
-              <div style={{ marginTop: 8, fontSize: 12, color: '#667085' }}>
+              <div style={{ marginTop: 8, fontSize: 12, color: 'var(--muted)' }}>
                 原发票剩余可红冲参考：
                 {(editRed.lines || []).map((l) => {
                   const rem = Number(maxByLine[l.source_line_id] || 0)
@@ -501,14 +501,14 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
         {detail ? (
           <>
             <Descriptions size="small" column={2} bordered items={[
-              { key: 'no', label: '红字发票号', children: <span className="mono-num" style={{ color: '#c0392b' }}>{detail.doc_no}</span> },
+              { key: 'no', label: '红字发票号', children: <span className="mono-num" style={{ color: 'var(--danger)' }}>{detail.doc_no}</span> },
               { key: 'status', label: '状态', children: <StatusTag status={detail.status} label={detail.status_label} /> },
               { key: 'date', label: '红字日期', children: detail.vdate },
               { key: 'orig', label: '原发票号', children: <span className="mono-num">{detail.original_invoice_doc_no || '—'}</span> },
               { key: 'partner', label: KL.partner, children: detail.partner_name || '—' },
               { key: 'voucher', label: '红字凭证', children: <VoucherLink id={detail.voucher_id} no={detail.voucher_no} status={detail.voucher_status} /> },
               { key: 'maker', label: '制单人', children: detail.maker || '—' },
-              { key: 'gross', label: '红冲价税合计', children: <b className="mono-num" style={{ color: '#c0392b' }}>-¥ {money(detail.totals?.gross)}</b> },
+              { key: 'gross', label: '红冲价税合计', children: <b className="mono-num" style={{ color: 'var(--danger)' }}>-¥ {money(detail.totals?.gross)}</b> },
               { key: 'note', label: '备注', span: 2, children: detail.note || '—' },
             ]} />
             <div className="mfg-cost-grid">
@@ -534,9 +534,9 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
                 { title: '原行', dataIndex: 'source_line_id', width: 58, render: (v) => <span className="mono-num">{v}</span> },
                 { title: '存货', render: (_, l) => <span><span className="mono-num">{l.item_code}</span> {l.item_name}</span> },
                 { title: '税率', dataIndex: 'tax_rate', width: 68, render: (v) => taxRateLabel(tm, v) },
-                { title: '红冲金额', dataIndex: 'amount', width: 106, align: 'right', render: (v) => <span className="mono-num" style={{ color: '#c0392b' }}>-{money(v)}</span> },
-                { title: '红冲税额', dataIndex: 'tax_amount', width: 100, align: 'right', render: (v) => <span className="mono-num" style={{ color: '#c0392b' }}>-{money(v)}</span> },
-                { title: '价税合计', dataIndex: 'gross_amount', width: 110, align: 'right', render: (v) => <span className="mono-num" style={{ color: '#c0392b' }}>-{money(v)}</span> },
+                { title: '红冲金额', dataIndex: 'amount', width: 106, align: 'right', render: (v) => <span className="mono-num" style={{ color: 'var(--danger)' }}>-{money(v)}</span> },
+                { title: '红冲税额', dataIndex: 'tax_amount', width: 100, align: 'right', render: (v) => <span className="mono-num" style={{ color: 'var(--danger)' }}>-{money(v)}</span> },
+                { title: '价税合计', dataIndex: 'gross_amount', width: 110, align: 'right', render: (v) => <span className="mono-num" style={{ color: 'var(--danger)' }}>-{money(v)}</span> },
                 { title: '备注', dataIndex: 'note', ellipsis: true, render: (v) => v || '—' },
               ]}
               summary={() => (
