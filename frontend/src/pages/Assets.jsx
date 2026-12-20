@@ -10,6 +10,7 @@ import dayjs from 'dayjs'
 import { api, errMsg, fmt } from '../api'
 import { AppCtx } from '../context'
 import PeriodSelect from '../components/PeriodSelect'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const STATUS = {
   in_use: { color: 'green', text: '在用' },
@@ -37,6 +38,9 @@ export default function Assets() {
   const [form] = Form.useForm()
   const [dispForm] = Form.useForm()
   const [capForm] = Form.useForm()
+  const saveLock = useSubmitLock()
+  const capLock = useSubmitLock()
+  const dispLock = useSubmitLock()
   const { message, modal } = AntApp.useApp()
 
   const load = async () => {
@@ -101,8 +105,13 @@ export default function Assets() {
     }
   }
 
-  const submit = async () => {
-    const v = await form.validateFields()
+  const submit = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     const payload = { ...v, in_service_date: v.in_service_date.format('YYYY-MM-DD') }
     try {
       if (editing) await api.updateAsset(editing.id, payload)
@@ -113,7 +122,7 @@ export default function Assets() {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const doPost = () => {
     modal.confirm({
@@ -169,8 +178,13 @@ export default function Assets() {
     }
   }
 
-  const doCapitalize = async () => {
-    const v = await capForm.validateFields()
+  const doCapitalize = () => capLock(async () => {
+    let v
+    try {
+      v = await capForm.validateFields()
+    } catch {
+      return
+    }
     try {
       const r = await api.capitalizeAsset(cap.id, { ...v, date: v.date.format('YYYY-MM-DD') })
       message.success(`已生成入账凭证 ${r.voucher_no}`)
@@ -179,10 +193,15 @@ export default function Assets() {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDispose = async () => {
-    const v = await dispForm.validateFields()
+  const doDispose = () => dispLock(async () => {
+    let v
+    try {
+      v = await dispForm.validateFields()
+    } catch {
+      return
+    }
     try {
       const r = await api.disposeAsset(disp.id, { ...v, period })
       message.success(`已处置，凭证 ${r.voucher_no}，处置损益 ${fmt(r.gain)}`)
@@ -191,7 +210,7 @@ export default function Assets() {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const assetAccs = useMemo(
     () => accs.filter((a) => a.code.startsWith('1601') || a.code.startsWith('1602')).map((a) => ({ value: a.id, label: `${a.code} ${a.name}` })),

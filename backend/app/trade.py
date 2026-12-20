@@ -58,6 +58,16 @@ class TradeError(ValueError):
     """购销业务校验错误（路由层转为 HTTP 400）。"""
 
 
+# 业务侧上限：与库存域 SQLite 64 位整数保护配套，避免极值订单落库/下推时溢出。
+MAX_UNIT_PRICE_CENTS = 100_000_000_000  # 不含税单价上限：10 亿元
+MAX_UNIT_PRICE_TEXT = "1,000,000,000.00"
+
+
+def _check_line_amount(value: int, idx: int) -> None:
+    if abs(int(value)) > inv.MAX_AMOUNT_CENTS:
+        raise TradeError(f"第 {idx} 行金额超出系统支持范围（单行不能超过 {inv.MAX_AMOUNT_TEXT} 元）")
+
+
 # ------------------------------------------------------------------ 基础工具
 def _round_div(numerator, denominator) -> int:
     if not denominator:
@@ -201,10 +211,12 @@ def _parse_price(raw, idx: int, *, default=None, required: bool = True) -> int:
         return 0
     try:
         cents = to_cents(val)
-    except (InvalidOperation, ValueError):
+    except (InvalidOperation, ValueError, OverflowError):
         raise TradeError(f"第 {idx} 行单价格式不正确")
     if cents < 0:
         raise TradeError(f"第 {idx} 行单价不能为负数")
+    if cents > MAX_UNIT_PRICE_CENTS:
+        raise TradeError(f"第 {idx} 行单价超出系统支持范围（不能超过 {MAX_UNIT_PRICE_TEXT} 元）")
     return cents
 
 
@@ -313,6 +325,9 @@ def _prepare_order_lines(db: Session, raw_lines: list[dict]) -> list[dict]:
         qty = _parse_qty(raw, idx)
         unit_price = _parse_price(raw, idx)
         tax_rate = _parse_tax_rate(raw, idx, default=item.tax_rate)
+        net = _line_net(unit_price, qty)
+        tax = _line_tax(net, tax_rate)
+        _check_line_amount(net + tax, idx)
         out.append({
             "line_no": idx, "item_id": item.id, "qty": qty, "unit_price": unit_price,
             "tax_rate": tax_rate, "note": (raw.get("note") or "")[:200],
@@ -467,6 +482,7 @@ def _prepare_stock_doc_lines(db: Session, purpose: str, raw_lines: list[dict], o
         lot = _parse_lot(item, raw, idx)
         net = _line_net(unit_price, qty)
         tax = _line_tax(net, tax_rate)
+        _check_line_amount(net + tax, idx)
         amount = None
         if purpose == "purchase_in":
             amount = net if taxpayer == "general" else net + tax
@@ -475,9 +491,14 @@ def _prepare_stock_doc_lines(db: Session, purpose: str, raw_lines: list[dict], o
         elif purpose == "sales_return":
             if raw.get("amount") is None:
                 raise TradeError(f"第 {idx} 行缺少退货成本金额")
-            amount = to_cents(raw.get("amount"))
+            try:
+                amount = to_cents(raw.get("amount"))
+            except (InvalidOperation, ValueError, OverflowError):
+                raise TradeError(f"第 {idx} 行退货成本金额格式不正确")
             if amount <= 0:
                 raise TradeError(f"第 {idx} 行退货成本必须大于 0")
+        if amount is not None:
+            _check_line_amount(amount, idx)
         out.append({
             "item_id": item.id,
             "qty": qty,
@@ -699,6 +720,7 @@ def _prepare_invoice_lines_from_entry(db: Session, kind: str, entry: StockEntry,
             lot = ""
         net = _line_net(unit_price, qty)
         tax = _line_tax(net, tax_rate)
+        _check_line_amount(net + tax, idx)
         out.append({
             "line_no": idx,
             "item_id": item.id,
@@ -727,6 +749,7 @@ def _prepare_combined_invoice_lines(db: Session, raw_lines: list[dict]) -> list[
         lot = _parse_lot(item, raw, idx)
         net = _line_net(unit_price, qty)
         tax = _line_tax(net, tax_rate)
+        _check_line_amount(net + tax, idx)
         out.append({
             "line_no": idx,
             "item_id": item.id,

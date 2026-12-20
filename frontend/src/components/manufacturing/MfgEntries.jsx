@@ -6,6 +6,7 @@ import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api, errMsg } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import MfgIssueModal from './MfgIssueModal'
 import { StatusTag, VoucherLink } from '../trade/TradeBits'
 import { money, qtyText } from '../trade/shared'
@@ -19,6 +20,7 @@ const STATUS_OPTIONS = [
 export default function MfgEntries({ purpose, mm, businessDate, reloadKey, onChanged }) {
   const { readOnly } = useContext(AppCtx)
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(600)
   const isIssue = purpose === 'material_issue'
   const label = isIssue ? '生产领料单' : '完工入库单'
   const [rows, setRows] = useState([])
@@ -49,7 +51,7 @@ export default function MfgEntries({ purpose, mm, businessDate, reloadKey, onCha
   useEffect(() => { load(q, status) }, [purpose, reloadKey])
   useEffect(() => { load(q, status) }, [status])
 
-  const doSubmit = async (e) => {
+  const doSubmit = (e) => actionLock(async () => {
     try {
       const r = await api.submitManufacturingEntry(e.id)
       message.success(`领料单已提交，生成凭证 ${r.voucher_no || ''}`)
@@ -59,9 +61,9 @@ export default function MfgEntries({ purpose, mm, businessDate, reloadKey, onCha
     } catch (err) {
       message.error(errMsg(err))
     }
-  }
+  })
 
-  const doCancel = async (e) => {
+  const doCancel = (e) => actionLock(async () => {
     try {
       const r = await api.cancelManufacturingEntry(e.id)
       message.success(isIssue ? '领料单已取消，原料已退回并作废凭证' : '完工入库已取消，产成品退回并恢复在产成本')
@@ -71,9 +73,9 @@ export default function MfgEntries({ purpose, mm, businessDate, reloadKey, onCha
     } catch (err) {
       message.error(errMsg(err))
     }
-  }
+  })
 
-  const doDelete = async (e) => {
+  const doDelete = (e) => actionLock(async () => {
     try {
       await api.deleteManufacturingEntry(e.id)
       message.success('草稿已删除')
@@ -83,9 +85,9 @@ export default function MfgEntries({ purpose, mm, businessDate, reloadKey, onCha
     } catch (err) {
       message.error(errMsg(err))
     }
-  }
+  })
 
-  const saveEdit = async (payload, submitNow) => {
+  const saveEdit = (payload, submitNow) => actionLock(async () => {
     if (!editing) return
     setSaving(true)
     try {
@@ -101,7 +103,7 @@ export default function MfgEntries({ purpose, mm, businessDate, reloadKey, onCha
     } finally {
       setSaving(false)
     }
-  }
+  })
 
   const lineAmount = (e) => {
     const t = e.totals || {}

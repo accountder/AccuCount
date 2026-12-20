@@ -2229,12 +2229,14 @@ button { font: inherit; }
 .ant-alert-warning { background: #fbf4e4; border-color: #e7d2a8; }
 .ant-alert-warning .ant-alert-icon { color: var(--warning); }
 
-.ant-modal-content { padding: 0 !important; overflow: hidden; border-radius: 6px; }
-.ant-modal-header { margin-bottom: 0 !important; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); background: #fbfaf7; }
-.ant-modal-title { font-size: 13.5px !important; font-weight: 650 !important; }
-.ant-modal-body { padding: 12px 14px; }
-.ant-modal-footer { margin-top: 0 !important; padding: 8px 14px 10px; border-top: 1px solid var(--line-soft); background: #faf9f6; }
-.ant-modal-close { top: 7px !important; inset-inline-end: 8px !important; }
+/* 居中弹窗：必须带上 .ant-modal 父选择器，才能盖过 AntD CSS-in-JS 的
+   `:where(.css-xxx).ant-modal .ant-modal-header { padding: 0 }`（特指度 0,2,0）。 */
+.ant-modal .ant-modal-content { padding: 0 !important; overflow: hidden; border-radius: 6px; }
+.ant-modal .ant-modal-header { margin-bottom: 0 !important; padding: 14px 20px !important; border-bottom: 1px solid var(--line-soft); background: #fbfaf7; }
+.ant-modal .ant-modal-title { padding-right: 32px; font-size: 14px !important; font-weight: 650 !important; line-height: 22px; }
+.ant-modal .ant-modal-body { padding: 16px 20px 18px !important; }
+.ant-modal .ant-modal-footer { margin-top: 0 !important; padding: 12px 20px 14px !important; border-top: 1px solid var(--line-soft); background: #faf9f6; }
+.ant-modal .ant-modal-close { top: 9px !important; inset-inline-end: 10px !important; }
 .ant-drawer .ant-drawer-header { padding: 9px 12px !important; border-bottom: 1px solid var(--line-soft); }
 .ant-drawer .ant-drawer-title { font-size: 13px; font-weight: 650; }
 .ant-drawer .ant-drawer-body { padding: 12px !important; }
@@ -2243,11 +2245,9 @@ button { font: inherit; }
 .ant-descriptions .ant-descriptions-item-content { padding-bottom: 4px !important; font-size: 12px; }
 .ant-descriptions .ant-descriptions-item-label { color: var(--muted) !important; }
 
-/* 表格：紧行高 + 贴合容器宽度 */
+/* 表格：紧行高；列宽/横向滚动交给 AntD 的 scroll.x 与列定义（不要覆盖内联 table-layout） */
 .ant-table-wrapper .ant-table { background: transparent; font-size: 12px; }
 .ant-table-wrapper .ant-table-container { border-start-start-radius: 4px !important; border-start-end-radius: 4px !important; }
-.ant-table-wrapper .ant-table-content > table,
-.ant-table-wrapper .ant-table-body > table { width: 100% !important; min-width: 0 !important; table-layout: auto !important; }
 .ant-table-wrapper .ant-table-thead > tr > th {
   padding: 6px 8px !important;
   color: var(--muted) !important;
@@ -2762,8 +2762,6 @@ table.fin td.amt { width: 112px; }
   .filter-bar > * { flex: 0 0 auto; }
   .ant-table-wrapper .ant-table-content,
   .ant-table-wrapper .ant-table-body { overflow-x: auto !important; }
-  .ant-table-wrapper .ant-table-content > table,
-  .ant-table-wrapper .ant-table-body > table { width: auto !important; min-width: 100% !important; table-layout: auto !important; }
   .dash-panel .ant-table-content > table { width: 560px !important; min-width: 560px !important; table-layout: fixed !important; }
   .ant-card .ant-card-body { padding: 8px !important; }
   .ant-card .ant-card-head { padding-inline: 8px !important; }

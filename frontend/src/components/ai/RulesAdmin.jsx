@@ -6,6 +6,7 @@ import {
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { api, errMsg } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 const optList = (obj) => Object.entries(obj || {}).map(([value, label]) => ({ value, label }))
 
@@ -19,6 +20,9 @@ export default function RulesAdmin({ aiMeta, onMetaChange }) {
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
   const isDefault = Form.useWatch('is_default', form)
+  const saveLock = useSubmitLock(600)
+  const toggleLock = useSubmitLock(600)
+  const removeLock = useSubmitLock(600)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -68,7 +72,7 @@ export default function RulesAdmin({ aiMeta, onMetaChange }) {
     setModalOpen(true)
   }
 
-  const submit = async () => {
+  const submit = () => saveLock(async () => {
     try {
       const vals = await form.validateFields()
       const payload = {
@@ -96,9 +100,9 @@ export default function RulesAdmin({ aiMeta, onMetaChange }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const toggleEnabled = async (row, checked) => {
+  const toggleEnabled = (row, checked) => toggleLock(async () => {
     try {
       await api.aiUpdateRule(row.id, { enabled: checked })
       message.success(`${row.name} 已${checked ? '启用' : '停用'}`)
@@ -107,9 +111,9 @@ export default function RulesAdmin({ aiMeta, onMetaChange }) {
     } catch (e) {
       message.error(errMsg(e, '更新启用状态失败'))
     }
-  }
+  })
 
-  const removeRule = async (row) => {
+  const removeRule = (row) => removeLock(async () => {
     try {
       await api.aiDeleteRule(row.id)
       message.success(`规则 ${row.name} 已删除`)
@@ -118,7 +122,7 @@ export default function RulesAdmin({ aiMeta, onMetaChange }) {
     } catch (e) {
       message.error(errMsg(e, '删除规则失败'))
     }
-  }
+  })
 
   const columns = [
     { title: '优先级', dataIndex: 'priority', width: 72, sorter: (a, b) => a.priority - b.priority },

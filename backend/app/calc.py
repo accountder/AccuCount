@@ -251,8 +251,8 @@ def _total_key(rows, tag: str):
     return None
 
 
-def balance_sheet(db: Session, period: str, template: dict):
-    book = Book(db, period)
+def balance_sheet(db: Session, period: str, template: dict, book: Book | None = None):
+    book = book or Book(db, period)
 
     def getter_end(mode, codes):
         if codes is None:
@@ -306,9 +306,10 @@ def balance_sheet(db: Session, period: str, template: dict):
     }
 
 
-def profit_statement(db: Session, period: str, template: dict, period_from: str | None = None):
+def profit_statement(db: Session, period: str, template: dict, period_from: str | None = None,
+                     book: Book | None = None):
     """period 为截止月（季报时传季末月），period_from 给出时本期数 = period_from..period 区间合计。"""
-    book = Book(db, period, period_from)
+    book = book or Book(db, period, period_from)
 
     def getter_period(mode, codes):
         if codes is None:
@@ -447,21 +448,24 @@ def ledger(db: Session, account_id: int, period_from: str, period_to: str):
 def validate_voucher_lines(lines) -> tuple[bool, str]:
     if not lines:
         return False, "凭证至少需要一行分录"
-    dr = sum(int(x.get("debit") or 0) for x in lines)
-    cr = sum(int(x.get("credit") or 0) for x in lines)
-    if dr == 0 and cr == 0:
-        return False, "凭证金额不能全为零"
-    if dr != cr:
-        return False, f"借贷不平衡：借方 {dr/100:,.2f}，贷方 {cr/100:,.2f}，差额 {(dr-cr)/100:,.2f}"
+    dr = cr = 0
     for i, x in enumerate(lines, 1):
         d = int(x.get("debit") or 0)
         c = int(x.get("credit") or 0)
+        if d < 0 or c < 0:
+            return False, f"第 {i} 行金额不能为负数"
         if d and c:
             return False, f"第 {i} 行不能同时填借方和贷方"
         if not d and not c:
             return False, f"第 {i} 行金额为空"
         if not x.get("account_id"):
             return False, f"第 {i} 行未选择科目"
+        dr += d
+        cr += c
+    if dr == 0 and cr == 0:
+        return False, "凭证金额不能全为零"
+    if dr != cr:
+        return False, f"借贷不平衡：借方 {dr/100:,.2f}，贷方 {cr/100:,.2f}，差额 {(dr-cr)/100:,.2f}"
     return True, ""
 
 
@@ -478,11 +482,17 @@ def build_carryover(db: Session, period: str):
         acc = book.accounts.get(aid)
         if not acc or acc.cat != "pl" or val == 0:
             continue
-        if acc.direction == "cr":  # 收入类：借方冲平
-            lines.append({"account_id": aid, "debit": val, "credit": 0, "summary": f"结转本期损益-{acc.name}"})
+        if acc.direction == "cr":  # 收入类：贷方余额结转时借记冲平；借方余额（如红字收入）反向贷记
+            if val > 0:
+                lines.append({"account_id": aid, "debit": val, "credit": 0, "summary": f"结转本期损益-{acc.name}"})
+            else:
+                lines.append({"account_id": aid, "debit": 0, "credit": -val, "summary": f"结转本期损益-{acc.name}"})
             total += val
-        else:  # 费用/成本类：贷方冲平
-            lines.append({"account_id": aid, "debit": 0, "credit": val, "summary": f"结转本期损益-{acc.name}"})
+        else:  # 费用/成本类：借方余额贷记冲平；贷方余额（如费用冲回）反向借记
+            if val > 0:
+                lines.append({"account_id": aid, "debit": 0, "credit": val, "summary": f"结转本期损益-{acc.name}"})
+            else:
+                lines.append({"account_id": aid, "debit": -val, "credit": 0, "summary": f"结转本期损益-{acc.name}"})
             total -= val
 
     if not lines:

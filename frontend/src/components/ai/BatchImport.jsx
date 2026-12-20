@@ -5,6 +5,7 @@ import {
 import { CloudUploadOutlined, FileExcelOutlined, ReloadOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import { api, errMsg, fmt } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import { DIRECTION_COLOR, shortTime } from './shared'
 
 const { Dragger } = Upload
@@ -20,6 +21,8 @@ export default function BatchImport({ aiMeta }) {
   const [batches, setBatches] = useState([])
   const [loadingBatches, setLoadingBatches] = useState(false)
   const [lastResult, setLastResult] = useState(null)
+  const previewLock = useSubmitLock(600)
+  const commitLock = useSubmitLock(900)
 
   const loadBatches = async () => {
     setLoadingBatches(true)
@@ -44,7 +47,7 @@ export default function BatchImport({ aiMeta }) {
     setLastResult(null)
   }
 
-  const doPreview = async () => {
+  const doPreview = () => previewLock(async () => {
     if (!file) {
       message.warning('请先选择 Excel 或 CSV 文件')
       return
@@ -62,9 +65,9 @@ export default function BatchImport({ aiMeta }) {
     } finally {
       setPreviewing(false)
     }
-  }
+  })
 
-  const doCommit = async () => {
+  const doCommit = () => commitLock(async () => {
     if (!file) return
     const fd = new FormData()
     fd.append('file', file)
@@ -79,7 +82,7 @@ export default function BatchImport({ aiMeta }) {
     } finally {
       setCommitting(false)
     }
-  }
+  })
 
   const previewColumns = useMemo(() => [
     { title: '行', dataIndex: 'row', width: 56 },

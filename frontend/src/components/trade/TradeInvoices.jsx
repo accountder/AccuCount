@@ -14,6 +14,7 @@ import {
   KIND_LABEL, STATUS, defaultBusinessDate, money, qtyText, taxRateLabel,
   toLinePayload, warehouseOptions,
 } from './shared'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 const round3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000
 
@@ -33,6 +34,8 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
   const [saving, setSaving] = useState(false)
   const [sourceEntries, setSourceEntries] = useState([])
   const [form] = Form.useForm()
+  const saveLock = useSubmitLock(600)
+  const actionLock = useSubmitLock(600)
   const watchedModeRaw = Form.useWatch('mode', form)
   const watchedRefEntryId = Form.useWatch('ref_entry_id', form)
   const watchedMode = watchedModeRaw || 'entry'
@@ -143,8 +146,13 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
     }
   }
 
-  const save = async () => {
-    const v = await form.validateFields()
+  const save = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     const mode = editing ? (editing.auto_entry ? 'combined' : 'entry') : (v.mode || 'entry')
     const payload = {
       vdate: v.vdate.format('YYYY-MM-DD'),
@@ -171,9 +179,9 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doSubmit = async (inv) => {
+  const doSubmit = (inv) => actionLock(async () => {
     try {
       const r = await api.submitTradeInvoice(inv.id)
       message.success(`发票已提交，生成凭证 ${r.voucher_no || ''}`)
@@ -183,9 +191,9 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doCancel = async (inv) => {
+  const doCancel = (inv) => actionLock(async () => {
     try {
       const r = await api.cancelTradeInvoice(inv.id)
       message.success(r.auto_entry ? '发票已取消，自动生成的库存单及流水已作废' : '发票已取消，草稿凭证已作废')
@@ -195,9 +203,9 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDelete = async (inv) => {
+  const doDelete = (inv) => actionLock(async () => {
     try {
       await api.deleteTradeInvoice(inv.id)
       message.success('草稿已删除')
@@ -206,7 +214,7 @@ export default function TradeInvoices({ kind, tm, onGoTab, onPayInvoice, onRedIn
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const entryOptionLabel = (e) => {
     const rem = (e.lines || [])

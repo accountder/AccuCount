@@ -6,6 +6,7 @@ import { InboxOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { api, errMsg } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import FeishuChannelCard from './FeishuChannelCard'
 import FeishuConfigModal from './FeishuConfigModal'
 import {
@@ -30,6 +31,8 @@ export default function IntakeInbox() {
   const [feishu, setFeishu] = useState(null)
   const [feishuLoading, setFeishuLoading] = useState(false)
   const [feishuOpen, setFeishuOpen] = useState(false)
+  const submitLock = useSubmitLock(700)
+  const reprocessLock = useSubmitLock(700)
 
   const loadFeishu = async (silent = false) => {
     if (!feishuEnabled) {
@@ -95,7 +98,7 @@ export default function IntakeInbox() {
     } catch { /* silent */ }
   }
 
-  const submit = async () => {
+  const submit = () => submitLock(async () => {
     const files = fileList.map((f) => f.originFileObj).filter(Boolean)
     if (!files.length && !text.trim()) {
       message.warning('请上传文件或填写文字内容')
@@ -120,7 +123,7 @@ export default function IntakeInbox() {
     } finally {
       setSubmitting(false)
     }
-  }
+  })
 
   const openDetail = async (row) => {
     setDetail(row)
@@ -134,7 +137,7 @@ export default function IntakeInbox() {
     }
   }
 
-  const reprocess = async (id) => {
+  const reprocess = (id) => reprocessLock(async () => {
     try {
       const r = await api.aiReprocessIntake(id)
       setDetail(r)
@@ -143,7 +146,7 @@ export default function IntakeInbox() {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const columns = [
     { title: '编号', dataIndex: 'id', width: 64 },

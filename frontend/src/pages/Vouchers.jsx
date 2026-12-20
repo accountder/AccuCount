@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react'
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert, Button, Card, Dropdown, Empty, Input, Modal, Select, Space, Switch, Table, Tag,
   Tooltip, App as AntApp,
@@ -104,6 +104,10 @@ export default function Vouchers() {
   const [reloadNonce, setReloadNonce] = useState(0)
   const nav = useNavigate()
   const { message, modal } = AntApp.useApp()
+  const actBlockUntilRef = useRef(0)
+  const confirmOpenRef = useRef(false)
+  const copyRunRef = useRef(false)
+  const batchPromiseRef = useRef(null)
 
   useEffect(() => {
     localStorage.setItem(EXPAND_KEY, expandAll ? '1' : '0')
@@ -182,18 +186,31 @@ export default function Vouchers() {
     label: `${p.code}${p.status === 'closed' ? '（已结）' : ''}`,
   }))
 
+  const openConfirm = (config) => {
+    if (confirmOpenRef.current) return
+    confirmOpenRef.current = true
+    modal.confirm({
+      ...config,
+      afterClose: () => {
+        confirmOpenRef.current = false
+      },
+    })
+  }
+
   const act = async (id, a, okMsg) => {
+    if (Date.now() < actBlockUntilRef.current) return
+    actBlockUntilRef.current = Date.now() + 600
     try {
       await api.voucherAction(id, a)
       message.success(okMsg)
-      load()
+      await load()
     } catch (e) {
       message.error(errMsg(e))
     }
   }
 
   const del = (r) => {
-    Modal.confirm({
+    openConfirm({
       title: `删除凭证 ${r.no}？`,
       content: '删除后不可恢复。已审核凭证需先反审核。',
       okButtonProps: { danger: true },
@@ -201,7 +218,7 @@ export default function Vouchers() {
         try {
           await api.deleteVoucher(r.id)
           message.success('已删除')
-          load()
+          await load()
         } catch (e) {
           message.error(errMsg(e))
         }
@@ -211,34 +228,42 @@ export default function Vouchers() {
 
   const batch = (action) => {
     const label = action === 'audit' ? '审核' : '删除'
-    modal.confirm({
+    openConfirm({
       title: `批量${label} ${selected.length} 张凭证`,
       content:
         action === 'audit'
           ? '只有未审核的凭证会被审核，其余自动跳过并列出原因。'
           : '只有未审核或作废的凭证会被删除，其余自动跳过。删除不可恢复。',
       okButtonProps: action === 'delete' ? { danger: true } : undefined,
-      onOk: async () => {
+      onOk: () => {
+        if (batchPromiseRef.current) return batchPromiseRef.current
         setBusy(true)
-        try {
-          const r = await api.batchVouchers({ ids: selected, action })
-          if (r.skipped.length) {
-            message.warning(`完成 ${r.done} 张，跳过 ${r.skipped.length} 张：${r.skipped.slice(0, 3).map((s) => `${s.no || s.id} ${s.reason}`).join('；')}`)
-          } else {
-            message.success(`已${label} ${r.done} 张`)
+        const p = (async () => {
+          try {
+            const r = await api.batchVouchers({ ids: selected, action })
+            if (r.skipped.length) {
+              message.warning(`完成 ${r.done} 张，跳过 ${r.skipped.length} 张：${r.skipped.slice(0, 3).map((s) => `${s.no || s.id} ${s.reason}`).join('；')}`)
+            } else {
+              message.success(`已${label} ${r.done} 张`)
+            }
+            await load()
+          } catch (e) {
+            message.error(errMsg(e))
+          } finally {
+            batchPromiseRef.current = null
+            setBusy(false)
           }
-          load()
-        } catch (e) {
-          message.error(errMsg(e))
-        } finally {
-          setBusy(false)
-        }
+        })()
+        batchPromiseRef.current = p
+        return p
       },
     })
   }
 
   const doBatchCopy = async () => {
     if (!copyTarget) return message.warning('请选择要复制到的会计期间')
+    if (copyRunRef.current) return
+    copyRunRef.current = true
     setBusy(true)
     try {
       const r = await api.batchVouchers({
@@ -251,10 +276,11 @@ export default function Vouchers() {
       )
       setCopyOpen(false)
       setCopyTarget(null)
-      load()
+      await load()
     } catch (e) {
       message.error(errMsg(e))
     } finally {
+      copyRunRef.current = false
       setBusy(false)
     }
   }
@@ -264,7 +290,7 @@ export default function Vouchers() {
       message.warning('请先把期间筛选收敛到一个期间，再整理凭证号')
       return
     }
-    modal.confirm({
+    openConfirm({
       title: `整理 ${pf} 的凭证号`,
       content: (
         <div style={{ fontSize: 13, lineHeight: 1.9 }}>
@@ -283,7 +309,7 @@ export default function Vouchers() {
           } else {
             message.success(`已整理 ${r.updated} 张，现为 记-0001 ~ 记-${String(r.count).padStart(4, '0')}`)
           }
-          load()
+          await load()
         } catch (e) {
           message.error(errMsg(e))
         }
@@ -345,7 +371,7 @@ export default function Vouchers() {
 
   const doCopy = (r) => {
     const target = openPeriod ? `${openPeriod}-01` : meta.today
-    Modal.confirm({
+    openConfirm({
       title: `复制凭证 ${r.no}`,
       width: 460,
       content: (

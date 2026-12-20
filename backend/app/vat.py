@@ -15,7 +15,7 @@
 from collections import defaultdict
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from . import tax_policy
@@ -54,13 +54,15 @@ def _acc_ids(db: Session, prefix: str) -> set[int]:
 
 
 def _sum_by_rate(db: Session, account_prefix: str, start: str, end: str, side: str,
-                 exclude_sources: tuple[str, ...] | None = None):
+                 exclude_sources: tuple[str, ...] | None = None,
+                 account_ids: set[int] | None = None):
     """按税率分档汇总指定科目前缀下某方向的发生额。
 
     side='credit' 取贷方（销项、转出），side='debit' 取借方（进项、已交）。
     exclude_sources 排除指定来源的凭证（如小规模下排除「结转免征增值税」「结转未交增值税」凭证）。
+    account_ids 可由调用方预先批量算好，避免 book() 内反复全表读科目。
     """
-    ids = _acc_ids(db, account_prefix)
+    ids = account_ids if account_ids is not None else _acc_ids(db, account_prefix)
     if not ids:
         return {}
     col = VoucherLine.credit if side == "credit" else VoucherLine.debit
@@ -81,36 +83,34 @@ def _sum_by_rate(db: Session, account_prefix: str, start: str, end: str, side: s
 
 
 def _sum_side(db: Session, account_prefix: str, start: str, end: str, side: str,
-              exclude_sources: tuple[str, ...] | None = None) -> int:
-    return sum(_sum_by_rate(db, account_prefix, start, end, side, exclude_sources).values())
+              exclude_sources: tuple[str, ...] | None = None,
+              account_ids: set[int] | None = None) -> int:
+    return sum(_sum_by_rate(db, account_prefix, start, end, side, exclude_sources, account_ids).values())
 
 
-def _cum_net(db: Session, period: str) -> int:
-    """2221.01 应交增值税的累计净额（贷-借）。正数是应交，负数是留抵。
-
-    刻意排除「转出未交增值税 / 转出多交增值税」（2221.01.05/06）：这两个
-    科目一出现就把 2221.01 冲平了，如果算进来，期初留抵和本期应纳税额都会
-    失真。排除之后，这个净额就纯粹是「累计销项 - 累计进项 + 转出 - 已交」，
-    正好等于申报表的口径。
-    """
-    skip = {"2221.01.05", "2221.01.06"}
-    ids = {
-        a.id
-        for a in db.scalars(select(Account)).all()
-        if (a.code == "2221.01" or a.code.startswith("2221.01.")) and a.code not in skip
-    }
+def _cum_net_pair(db: Session, prev: str, period: str, ids: set[int]) -> tuple[int, int]:
+    """一次扫描同时求「上期末累计净额」与「本期末累计净额」（贷-借）。"""
     if not ids:
-        return 0
+        return 0, 0
+    cp = func.coalesce(func.sum(case((Voucher.period <= prev, VoucherLine.credit), else_=0)), 0)
+    dp = func.coalesce(func.sum(case((Voucher.period <= prev, VoucherLine.debit), else_=0)), 0)
+    cc = func.coalesce(func.sum(case((Voucher.period == period, VoucherLine.credit), else_=0)), 0)
+    dc = func.coalesce(func.sum(case((Voucher.period == period, VoucherLine.debit), else_=0)), 0)
     stmt = (
-        select(
-            func.coalesce(func.sum(VoucherLine.credit), 0),
-            func.coalesce(func.sum(VoucherLine.debit), 0),
-        )
+        select(cp, dp, cc, dc)
         .join(Voucher, Voucher.id == VoucherLine.voucher_id)
-        .where(Voucher.status.in_(BOOKED_STATUSES), Voucher.period <= period, VoucherLine.account_id.in_(ids))
+        .where(
+            Voucher.status.in_(BOOKED_STATUSES),
+            Voucher.period <= period,
+            VoucherLine.account_id.in_(ids),
+        )
     )
-    cr, dr = db.execute(stmt).one()
-    return int(cr or 0) - int(dr or 0)
+    prev_cr, prev_dr, cur_cr, cur_dr = db.execute(stmt).one()
+    cum_prev = int(prev_cr or 0) - int(prev_dr or 0)
+    cum_cur = cum_prev + int(cur_cr or 0) - int(cur_dr or 0)
+    return cum_prev, cum_cur
+
+
 
 
 def book(db: Session, period: str, adjust_output: int = 0, adjust_input: int = 0):
@@ -125,6 +125,24 @@ def book(db: Session, period: str, adjust_output: int = 0, adjust_input: int = 0
     start = end = period
     prev = period_add(period, -1)
     taxpayer = tax_policy.effective_taxpayer_type(db, period_to_date(period, end=True))
+    # 科目前缀 → id 集合只查一次科目表，避免 book() 内 7 次全表读取
+    all_accounts = list(db.scalars(select(Account)).all())
+    ids_cache: dict[tuple[str, tuple[str, ...]], set[int]] = {}
+
+    def ids_of(prefix: str, skip: tuple[str, ...] = ()) -> set[int]:
+        key = (prefix, skip)
+        if key not in ids_cache:
+            ids_cache[key] = {
+                a.id for a in all_accounts
+                if (a.code == prefix or a.code.startswith(prefix + ".")) and a.code not in skip
+            }
+        return ids_cache[key]
+
+    def sum_rate(prefix: str, side: str, exclude: tuple[str, ...] | None = None):
+        return _sum_by_rate(db, prefix, start, end, side, exclude, account_ids=ids_of(prefix))
+
+    def sum_side(prefix: str, side: str) -> int:
+        return sum(sum_rate(prefix, side).values())
 
     def merge(a: dict, b: dict, sign: int = -1):
         out = defaultdict(int)
@@ -134,12 +152,12 @@ def book(db: Session, period: str, adjust_output: int = 0, adjust_input: int = 0
             out[k] += sign * v
         return dict(out)
 
-    paid = _sum_side(db, "2221.01.04", start, end, "debit")  # 已交税金
+    paid = sum_side("2221.01.04", "debit")  # 已交税金
 
     if taxpayer == "small_scale":
         exclude = ("vat_exempt", "vat_transfer")
-        out_by_rate = _sum_by_rate(db, "2221.18", start, end, "credit", exclude)
-        out_rev_by_rate = _sum_by_rate(db, "2221.18", start, end, "debit", exclude)  # 红字/退货红冲
+        out_by_rate = sum_rate("2221.18", "credit", exclude)
+        out_rev_by_rate = sum_rate("2221.18", "debit", exclude)  # 红字/退货红冲
         out_net = merge(out_by_rate, out_rev_by_rate)
         output_tax = sum(out_net.values()) + adjust_output
         input_tax = 0
@@ -167,11 +185,11 @@ def book(db: Session, period: str, adjust_output: int = 0, adjust_input: int = 0
         book_payable = payable
         book_credit = 0
     else:
-        out_by_rate = _sum_by_rate(db, "2221.01.02", start, end, "credit")
-        out_rev_by_rate = _sum_by_rate(db, "2221.01.02", start, end, "debit")  # 红冲
-        in_by_rate = _sum_by_rate(db, "2221.01.01", start, end, "debit")
-        in_rev_by_rate = _sum_by_rate(db, "2221.01.01", start, end, "credit")
-        transfer_out = _sum_side(db, "2221.01.03", start, end, "credit") - _sum_side(db, "2221.01.03", start, end, "debit")
+        out_by_rate = sum_rate("2221.01.02", "credit")
+        out_rev_by_rate = sum_rate("2221.01.02", "debit")  # 红冲
+        in_by_rate = sum_rate("2221.01.01", "debit")
+        in_rev_by_rate = sum_rate("2221.01.01", "credit")
+        transfer_out = sum_side("2221.01.03", "credit") - sum_side("2221.01.03", "debit")
 
         out_net = merge(out_by_rate, out_rev_by_rate)
         in_net = merge(in_by_rate, in_rev_by_rate)
@@ -181,8 +199,9 @@ def book(db: Session, period: str, adjust_output: int = 0, adjust_input: int = 0
         deductible = max(input_tax - transfer_out, 0)
 
         # 前期累计决定期初留抵；留抵不做转出凭证，所以取负数部分就是留抵额
-        cum_prev = _cum_net(db, prev)
-        cum_cur = _cum_net(db, period)
+        cum_prev, cum_cur = _cum_net_pair(
+            db, prev, period, ids_of("2221.01", ("2221.01.05", "2221.01.06"))
+        )
         opening_credit = max(-cum_prev, 0)
         opening_payable = max(cum_prev, 0)  # 上期末应交未缴（未做转出时才有）
 
@@ -444,9 +463,9 @@ def calculate_surtax(
     """计算城建税、教育费附加和地方教育附加。金额单位均为分。"""
     base = max(int(base), 0)
     rates = {
-        "city_rate": max(int(city_rate), 0),
-        "education_rate": max(int(education_rate), 0),
-        "local_education_rate": max(int(local_education_rate), 0),
+        "city_rate": min(max(int(city_rate), 0), 10000),
+        "education_rate": min(max(int(education_rate), 0), 10000),
+        "local_education_rate": min(max(int(local_education_rate), 0), 10000),
     }
     reduce = min(max(int(reduction_rate), 0), 10000) if small_micro else 0
     items = []

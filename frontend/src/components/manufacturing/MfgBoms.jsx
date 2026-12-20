@@ -6,6 +6,7 @@ import {
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { api, errMsg } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import { itemSelectOptions, itemText } from './shared'
 import { ItemSelect } from '../MasterSelects'
 import { qtyText } from '../trade/shared'
@@ -19,6 +20,7 @@ const lossText = (lr) => {
 export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
   const { readOnly } = useContext(AppCtx)
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(600)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [qInput, setQInput] = useState('')
@@ -99,7 +101,7 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
 
   const locked = !!editing?.referenced
 
-  const save = async () => {
+  const save = () => actionLock(async () => {
     let v
     try {
       v = await form.validateFields()
@@ -153,9 +155,9 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doToggle = async (bom, enabled) => {
+  const doToggle = (bom, enabled) => actionLock(async () => {
     try {
       await api.updateManufacturingBom(bom.id, { enabled })
       message.success(enabled ? 'BOM 已启用' : 'BOM 已停用')
@@ -164,9 +166,9 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDelete = async (bom) => {
+  const doDelete = (bom) => actionLock(async () => {
     try {
       await api.deleteManufacturingBom(bom.id)
       message.success('BOM 已删除')
@@ -175,7 +177,7 @@ export default function MfgBoms({ mm, reloadKey, onChanged, onRefresh }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const lineSummary = (bom) => {
     if (!bom.lines?.length) return <span style={{ color: 'var(--muted-soft)' }}>—</span>

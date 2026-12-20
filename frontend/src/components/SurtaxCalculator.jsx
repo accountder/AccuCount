@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react'
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert, Button, Card, Checkbox, Col, Divider, Form, Input, InputNumber,
   Row, Select, Space, Statistic, Switch, Table, Tag, App as AntApp,
@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons'
 import { api, errMsg, fmt } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const CITY_RATES = [
   { value: 700, label: '市区 7%' },
@@ -29,6 +30,8 @@ export default function SurtaxCalculator({ onChanged }) {
   const [calculationConfirmed, setCalculationConfirmed] = useState(false)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
+  const actionLock = useSubmitLock(700)
+  const confirmModalRef = useRef(false)
 
   const query = useMemo(() => ({
     period,
@@ -100,7 +103,7 @@ export default function SurtaxCalculator({ onChanged }) {
     load(query)
   }
 
-  const doConfirm = async () => {
+  const doConfirm = () => actionLock(async () => {
     if (!preview || !baseConfirmed) return
     setBusy(true)
     try {
@@ -123,9 +126,11 @@ export default function SurtaxCalculator({ onChanged }) {
     } finally {
       setBusy(false)
     }
-  }
+  })
 
   const doGenerate = () => {
+    if (confirmModalRef.current) return
+    confirmModalRef.current = true
     modal.confirm({
       title: `生成 ${period} 附加税凭证`,
       content: (
@@ -139,7 +144,8 @@ export default function SurtaxCalculator({ onChanged }) {
         </div>
       ),
       okText: '生成凭证',
-      onOk: async () => {
+      afterClose: () => { confirmModalRef.current = false },
+      onOk: () => actionLock(async () => {
         setBusy(true)
         try {
           const r = await api.createSurtaxVoucher(period)
@@ -153,7 +159,7 @@ export default function SurtaxCalculator({ onChanged }) {
         } finally {
           setBusy(false)
         }
-      },
+      }),
     })
   }
 

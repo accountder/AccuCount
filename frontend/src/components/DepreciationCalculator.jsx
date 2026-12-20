@@ -54,7 +54,12 @@ export default function DepreciationCalculator() {
   }, [period])
 
   const doCalculate = async () => {
-    const v = await form.validateFields()
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     setSingleLoading(true)
     try {
       const data = await api.depreciationCalculate({

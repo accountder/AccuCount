@@ -2,11 +2,13 @@
 
 生产库里已有账，不能重建表。这里只做两件事：
 1. create_all 建出新增的表（对已存在的表是幂等的）；
-2. 用 PRAGMA table_info 找缺失的列，补 ALTER TABLE。
+2. 用 PRAGMA table_info 找缺失的列，补 ALTER TABLE；
+3. 幂等补必要的唯一索引（已有重复数据时跳过建索引，交给接口层继续拦截新重复）。
 
-每次改模型都要在这里留一条「幂等」的补列语句，这样容器原地重启就能升级。
+每次改模型都要在这里留一条「幂等」的升级语句，这样容器原地重启就能升级。
 """
-from sqlalchemy import text
+import logging
+
 from sqlalchemy.orm import Session
 
 from .db import Base, engine
@@ -47,9 +49,29 @@ DEFAULT_BANDS = [
 ]
 
 
+def _ensure_partner_code_unique_index(conn) -> bool:
+    """往来单位编码全局唯一（忽略大小写和首尾空格）。已有历史重复时跳过建索引。"""
+    dup = conn.exec_driver_sql(
+        "SELECT lower(trim(code)) AS norm, COUNT(*) AS n FROM partner "
+        "WHERE trim(code) <> '' GROUP BY lower(trim(code)) HAVING COUNT(*) > 1 LIMIT 1"
+    ).fetchone()
+    if dup:
+        logging.getLogger("accucount.migrate").warning(
+            "partner.code 存在重复编码 %s（%s 条），暂不创建唯一索引；接口层仍会阻止新重复",
+            dup[0], dup[1],
+        )
+        return False
+    conn.exec_driver_sql(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_partner_code_ci "
+        "ON partner(lower(trim(code))) WHERE trim(code) <> ''"
+    )
+    return True
+
+
 def ensure_schema() -> dict:
     Base.metadata.create_all(engine)
     added = []
+    skipped_indexes = []
     with engine.begin() as conn:
         for table, col, ddl in ADD_COLUMNS:
             rows = conn.exec_driver_sql(f"PRAGMA table_info({table})").fetchall()
@@ -57,7 +79,9 @@ def ensure_schema() -> dict:
             if existing and col not in existing:
                 conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
                 added.append(f"{table}.{col}")
-    return {"added_columns": added}
+        if not _ensure_partner_code_unique_index(conn):
+            skipped_indexes.append("partner.uq_partner_code_ci")
+    return {"added_columns": added, "skipped_indexes": skipped_indexes}
 
 
 def ensure_defaults(db: Session) -> None:

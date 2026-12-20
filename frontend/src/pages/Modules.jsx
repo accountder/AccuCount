@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert, App as AntApp, Button, Space, Skeleton, Switch, Tag, Tooltip,
 } from 'antd'
@@ -17,6 +17,7 @@ import {
 } from '@ant-design/icons'
 import { api, errMsg } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const GROUP_ORDER = ['基础能力', '业务核算', '智能财税']
 const GROUP_META = {
@@ -44,6 +45,9 @@ export default function Modules() {
   const [modules, setModules] = useState([])
   const [loading, setLoading] = useState(true)
   const [busyCode, setBusyCode] = useState('')
+  const confirmOpenRef = useRef(false)
+  const switchGuardRef = useRef(0)
+  const toggleLock = useSubmitLock(700)
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
@@ -83,7 +87,7 @@ export default function Modules() {
     ))
   }, [byCode])
 
-  const doToggle = async (mod, next) => {
+  const doToggle = (mod, next) => toggleLock(async () => {
     setBusyCode(mod.code)
     try {
       const r = await api.setModule(mod.code, next)
@@ -105,9 +109,12 @@ export default function Modules() {
     } finally {
       setBusyCode('')
     }
-  }
+  })
 
   const onSwitchChange = (mod, checked) => {
+    const now = Date.now()
+    if (now < switchGuardRef.current) return
+    switchGuardRef.current = now + 500
     if (checked) {
       doToggle(mod, true)
       return
@@ -117,6 +124,8 @@ export default function Modules() {
       message.warning(`请先停用依赖「${mod.name}」的模块：${dependents.map((m) => m.name).join('、')}`)
       return
     }
+    if (confirmOpenRef.current) return
+    confirmOpenRef.current = true
     modal.confirm({
       title: `停用「${mod.name}」？`,
       icon: <LockOutlined style={{ color: 'var(--warning)' }} />,
@@ -130,6 +139,7 @@ export default function Modules() {
       cancelText: '取消',
       okButtonProps: { danger: true },
       centered: true,
+      afterClose: () => { confirmOpenRef.current = false },
       onOk: () => doToggle(mod, false),
     })
   }

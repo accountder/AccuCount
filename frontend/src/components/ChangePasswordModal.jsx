@@ -1,14 +1,21 @@
 import React, { useState } from 'react'
 import { Form, Input, Modal, App as AntApp } from 'antd'
 import { api, errMsg } from '../api'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 export default function ChangePasswordModal({ open, onClose, onChanged }) {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
+  const submitLock = useSubmitLock()
   const { message } = AntApp.useApp()
 
-  const submit = async () => {
-    const values = await form.validateFields()
+  const submit = () => submitLock(async () => {
+    let values
+    try {
+      values = await form.validateFields()
+    } catch {
+      return
+    }
     setLoading(true)
     try {
       const data = await api.changePassword({
@@ -24,7 +31,7 @@ export default function ChangePasswordModal({ open, onClose, onChanged }) {
     } finally {
       setLoading(false)
     }
-  }
+  })
 
   return (
     <Modal

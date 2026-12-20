@@ -10,7 +10,7 @@
 from collections import defaultdict
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from .models import BOOKED_STATUSES, Account, AgingBand, Partner, Settle, Voucher, VoucherLine
@@ -50,37 +50,64 @@ def _period_end(period: str) -> date:
 
 
 def _load_lines(db: Session, period_end: str):
-    """取出截止期末已记账、且挂着往来单位名的所有凭证行。"""
+    """取出截止期末已记账、且挂着往来单位名的所有凭证行。
+
+    只查往来科目前缀 + 非空辅助核算名，并且只取需要的列：
+    往来台账动辄数万行，整行 ORM 实体化（Voucher/VoucherLine/Account 三套对象）
+    曾是 2 万张凭证账套里最慢的一步。
+    """
+    roots = list(PARTNER_ACCOUNTS)
+    acc_match = or_(*[
+        *[Account.code == r for r in roots],
+        *[Account.code.like(r + ".%") for r in roots],
+    ])
     stmt = (
-        select(VoucherLine, Voucher, Account)
+        select(
+            VoucherLine.id,
+            Voucher.id,
+            Voucher.word,
+            Voucher.seq,
+            Voucher.vdate,
+            Voucher.period,
+            VoucherLine.summary,
+            Account.code,
+            Account.name,
+            VoucherLine.aux_name,
+            VoucherLine.aux_type,
+            VoucherLine.debit,
+            VoucherLine.credit,
+        )
         .join(Voucher, Voucher.id == VoucherLine.voucher_id)
         .join(Account, Account.id == VoucherLine.account_id)
-        .where(Voucher.status.in_(BOOKED_STATUSES), Voucher.period <= period_end)
+        .where(
+            Voucher.status.in_(BOOKED_STATUSES),
+            Voucher.period <= period_end,
+            acc_match,
+            func.trim(func.coalesce(VoucherLine.aux_name, "")) != "",
+        )
         .order_by(Voucher.vdate, Voucher.seq, VoucherLine.line_no)
     )
     out = []
-    for vl, v, acc in db.execute(stmt).all():
-        root = _match_account(acc.code)
+    for (line_id, voucher_id, word, seq, vdate, period, summary, acc_code, acc_name,
+         aux_name, aux_type, debit, credit) in db.execute(stmt).all():
+        root = _match_account(acc_code)
         if not root:
-            continue
-        name = (vl.aux_name or "").strip()
-        if not name:
             continue
         out.append(
             {
-                "line_id": vl.id,
-                "voucher_id": v.id,
-                "voucher_no": f"{v.word}-{v.seq:04d}",
-                "date": v.vdate,
-                "period": v.period,
-                "summary": vl.summary,
+                "line_id": line_id,
+                "voucher_id": voucher_id,
+                "voucher_no": f"{word}-{seq:04d}",
+                "date": vdate,
+                "period": period,
+                "summary": summary,
                 "root": root,
-                "account_code": acc.code,
-                "account_name": acc.name,
-                "partner_name": name,
-                "debit": vl.debit,
-                "credit": vl.credit,
-                "aux_type": vl.aux_type or PARTNER_ACCOUNTS[root][0],
+                "account_code": acc_code,
+                "account_name": acc_name,
+                "partner_name": aux_name.strip(),
+                "debit": debit,
+                "credit": credit,
+                "aux_type": aux_type or PARTNER_ACCOUNTS[root][0],
             }
         )
     return out
@@ -97,8 +124,8 @@ def _split_open_pay(row: dict) -> tuple[int, int]:
 def _settled_map(db: Session) -> dict[int, int]:
     """已核销金额：{open_line_id: 累计核销额}。"""
     out: dict[int, int] = defaultdict(int)
-    for s in db.scalars(select(Settle)).all():
-        out[s.open_line_id] += s.amount
+    for open_line_id, amount in db.execute(select(Settle.open_line_id, Settle.amount)).all():
+        out[open_line_id] += amount
     return out
 
 

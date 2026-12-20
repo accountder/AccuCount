@@ -5,6 +5,7 @@ import {
 import { MoreOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { api, errMsg } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const CAT = {
   asset: { label: '资产', color: 'blue' },
@@ -27,6 +28,7 @@ export default function Accounts() {
   const [form] = Form.useForm()
   const { readOnly } = useContext(AppCtx)
   const { message } = AntApp.useApp()
+  const saveLock = useSubmitLock()
 
   const load = async () => {
     setLoading(true)
@@ -106,8 +108,13 @@ export default function Accounts() {
     setOpen(true)
   }
 
-  const submit = async () => {
-    const v = await form.validateFields()
+  const submit = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     try {
       if (editing) {
         await api.updateAccount(editing.id, {
@@ -136,7 +143,7 @@ export default function Accounts() {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const remove = (record) => {
     Modal.confirm({

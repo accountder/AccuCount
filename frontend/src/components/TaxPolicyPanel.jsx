@@ -7,6 +7,7 @@ import { PlusOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api, errMsg, fmt } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const TYPE_OPTIONS = [
   { value: 'general', label: '一般纳税人（一般计税）' },
@@ -31,6 +32,7 @@ export default function TaxPolicyPanel({ onChanged }) {
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
+  const actionLock = useSubmitLock(600)
 
   const load = async () => {
     setLoading(true)
@@ -69,7 +71,7 @@ export default function TaxPolicyPanel({ onChanged }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalOpen, editing])
 
-  const saveCfg = async () => {
+  const saveCfg = () => actionLock(async () => {
     let v
     try {
       v = await cfgForm.validateFields()
@@ -87,7 +89,7 @@ export default function TaxPolicyPanel({ onChanged }) {
     } finally {
       setSavingCfg(false)
     }
-  }
+  })
 
   const openNew = () => {
     setEditing(null)
@@ -99,7 +101,7 @@ export default function TaxPolicyPanel({ onChanged }) {
     setModalOpen(true)
   }
 
-  const savePeriod = async () => {
+  const savePeriod = () => actionLock(async () => {
     let v
     try {
       v = await form.validateFields()
@@ -133,9 +135,9 @@ export default function TaxPolicyPanel({ onChanged }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doDelete = async (row) => {
+  const doDelete = (row) => actionLock(async () => {
     try {
       await api.deleteTaxpayerPeriod(row.id)
       message.success('纳税人身份期间已删除')
@@ -144,7 +146,7 @@ export default function TaxPolicyPanel({ onChanged }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const columns = [
     {

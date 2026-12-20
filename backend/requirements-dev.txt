@@ -1,0 +1,4 @@
+# 开发/测试依赖（运行后端本身只需要 requirements.txt）
+hypothesis>=6.100
+pytest>=8.0
+vulture>=2.11

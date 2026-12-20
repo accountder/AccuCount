@@ -504,6 +504,9 @@ def create_quick_child_account(body: QuickChildAccountIn,
             if p.code.startswith(prefix) and p.code[1:].isdigit():
                 nums2.append(int(p.code[1:]))
         pcode = f"{prefix}{(max(nums2) + 1) if nums2 else 1:03d}"
+        while _partner_code_owner(db, pcode):
+            n = int(pcode[1:]) + 1
+            pcode = f"{prefix}{n:03d}"
         partner = Partner(
             ptype=ptype,
             code=pcode,
@@ -642,10 +645,17 @@ def _apply_lines(db, v: Voucher, lines: list[LineIn]):
             raise HTTPException(400, f"第 {i} 行科目「{a.name}」已停用")
         if not a.is_leaf:
             raise HTTPException(400, f"第 {i} 行科目「{a.code} {a.name}」是上级科目，请选明细科目")
+        try:
+            debit = to_cents(l.debit)
+            credit = to_cents(l.credit)
+            price = to_cents(l.price)
+        except ValueError as e:
+            raise HTTPException(400, f"第 {i} 行金额格式不正确或超出范围")
         payload.append({
             "account_id": l.account_id,
-            "debit": to_cents(l.debit),
-            "credit": to_cents(l.credit),
+            "debit": debit,
+            "credit": credit,
+            "_price": price,
         })
 
     ok, msg = calc.validate_voucher_lines(payload)
@@ -664,7 +674,7 @@ def _apply_lines(db, v: Voucher, lines: list[LineIn]):
             aux_type=l.aux_type or "",
             aux_name=(l.aux_name or "")[:120],
             qty=int(round((l.qty or 0) * 1000)),
-            price=to_cents(l.price),
+            price=p["_price"],
             tax_rate=int(l.tax_rate or 0),
         ))
 
@@ -1379,10 +1389,12 @@ def confirm_opening(batch_id: int, db=Depends(get_db), user=Depends(current_user
         account = account_by_id.get(line.account_id)
         if account is None or account.cat == "pl":
             continue
+        # 期初余额按自然方向保存，可为负；凭证行必须是「单边正数」，负数余额自动翻到对侧。
+        bal = line.opening_balance
         if account.direction == "dr":
-            debit, credit = line.opening_balance, 0
+            debit, credit = (bal, 0) if bal > 0 else (0, -bal)
         else:
-            debit, credit = 0, line.opening_balance
+            debit, credit = (0, bal) if bal > 0 else (-bal, 0)
         voucher_lines.append({
             "account_id": line.account_id, "debit": debit, "credit": credit,
             "summary": "期初余额", "aux_type": line.aux_type, "aux_name": line.aux_name,
@@ -2338,18 +2350,19 @@ def reopen_period(code: str, db=Depends(get_db), user=Depends(require_role("admi
 # ------------------------------------------------------------------ 首页统计
 @router.get("/stats")
 def stats(period: str, db=Depends(get_db), user=Depends(current_user)):
+    # 概览同时要利润表、资产负债表和 KPI：共用同一个 Book 缓存 raw 取数，避免重复全表汇总
+    book = calc.Book(db, period)
     tpl = get_template(db, "profit")
-    pl = calc.profit_statement(db, period, tpl)
+    pl = calc.profit_statement(db, period, tpl, book=book)
     bs_tpl = get_template(db, "balance_sheet")
-    bs = calc.balance_sheet(db, period, bs_tpl)
-    counts = {}
-    for st in ("draft", "audited", "posted", "void"):
-        counts[st] = db.scalar(
-            select(func.count()).select_from(Voucher).where(Voucher.period == period, Voucher.status == st)
-        ) or 0
+    bs = calc.balance_sheet(db, period, bs_tpl, book=book)
+    counts = {st: 0 for st in ("draft", "audited", "posted", "void")}
+    for st, cnt in db.execute(
+        select(Voucher.status, func.count()).where(Voucher.period == period).group_by(Voucher.status)
+    ).all():
+        counts[st] = int(cnt or 0)
     counts["booked"] = counts["audited"] + counts["posted"]
 
-    book = calc.Book(db, period)
     cash = book.sum_codes("end", ["1001", "1002", "1012"])
     ar = book.sum_codes("end", ["1122"])
     ap = book.sum_codes("end", ["2202"])
@@ -2460,20 +2473,88 @@ def partner_options(db=Depends(get_db), user=Depends(current_user)):
     return [{"id": p.id, "ptype": p.ptype, "name": p.name, "code": p.code, "tax_rate": p.tax_rate} for p in rows]
 
 
+def _partner_code_owner(db, code: str, exclude_id: int | None = None) -> Partner | None:
+    """按「忽略首尾空格与大小写」查找占用该编码的往来单位。
+
+    SQLite 的 lower() 只折叠 ASCII 大小写；纯 ASCII 编码走索引查询，
+    含非 ASCII 字母的编码用 Python casefold() 扫描，避免「Ä001 / ä001」绕过唯一性。
+    """
+    needle = code.strip()
+    if needle.isascii():
+        stmt = select(Partner).where(func.lower(func.trim(Partner.code)) == needle.lower())
+        if exclude_id is not None:
+            stmt = stmt.where(Partner.id != exclude_id)
+        return db.scalar(stmt.limit(1))
+    target = needle.casefold()
+    stmt = select(Partner)
+    if exclude_id is not None:
+        stmt = stmt.where(Partner.id != exclude_id)
+    for p in db.scalars(stmt).all():
+        if (p.code or "").strip().casefold() == target:
+            return p
+    return None
+
+
+def _generate_partner_code(db, ptype: str) -> str:
+    """为留空编码生成不冲突的默认编码（CU/SU + 5 位数字）。"""
+    prefix = "CU" if ptype == "customer" else "SU"
+    base = int(datetime.now().timestamp()) % 100000
+    for i in range(100000):
+        code = f"{prefix}{(base + i) % 100000:05d}"
+        if not _partner_code_owner(db, code):
+            return code
+    raise HTTPException(400, "无法自动生成往来单位编码，请手工填写")
+
+
+def _validate_partner_duplicates(db, *, ptype: str, name: str, code: str,
+                                 exclude_id: int | None = None,
+                                 check_name: bool = True, check_code: bool = True) -> None:
+    name = (name or "").strip()
+    code = (code or "").strip()
+    if check_name:
+        stmt = select(Partner.id).where(Partner.ptype == ptype, func.trim(Partner.name) == name)
+        if exclude_id is not None:
+            stmt = stmt.where(Partner.id != exclude_id)
+        if db.scalar(stmt.limit(1)) is not None:
+            raise HTTPException(400, f"「{name}」已存在")
+    if check_code and code:
+        dup = _partner_code_owner(db, code, exclude_id=exclude_id)
+        if dup:
+            raise HTTPException(400, f"往来单位编码「{code}」已存在（已被「{dup.name}」使用）")
+
+
+def _clean_partner_code_name(body: PartnerIn) -> tuple[str, str]:
+    name = (body.name or "").strip()
+    if not name:
+        raise HTTPException(400, "往来单位名称不能为空")
+    if len(name) > 120:
+        raise HTTPException(400, "往来单位名称不能超过 120 个字符")
+    code = (body.code or "").strip()
+    if len(code) > 30:
+        raise HTTPException(400, "往来单位编码不能超过 30 个字符")
+    return code, name
+
+
 @router.post("/partners")
 def create_partner(body: PartnerIn, db=Depends(get_db), user=Depends(current_user)):
-    if db.scalar(select(Partner).where(Partner.ptype == body.ptype, Partner.name == body.name)):
-        raise HTTPException(400, f"「{body.name}」已存在")
+    code, name = _clean_partner_code_name(body)
+    if not code:
+        code = _generate_partner_code(db, body.ptype)
+    _validate_partner_duplicates(db, ptype=body.ptype, name=name, code=code)
     p = Partner(
-        ptype=body.ptype, code=body.code or f"{body.ptype[:2].upper()}{int(datetime.now().timestamp()) % 100000}",
-        name=body.name, short_name=body.short_name, tax_no=body.tax_no, contact=body.contact,
+        ptype=body.ptype, code=code, name=name,
+        short_name=body.short_name, tax_no=body.tax_no, contact=body.contact,
         phone=body.phone, address=body.address, bank=body.bank, bank_account=body.bank_account,
         tax_rate=body.tax_rate, settle_days=body.settle_days,
         credit_limit=to_cents(body.credit_limit), enabled=body.enabled, remark=body.remark,
     )
     db.add(p)
     log(db, user, "partner.create", p.name)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(400, f"往来单位编码「{code}」已存在")
     return partner_out(p)
 
 
@@ -2482,14 +2563,49 @@ def update_partner(pid: int, body: PartnerIn, db=Depends(get_db), user=Depends(c
     p = db.get(Partner, pid)
     if not p:
         raise HTTPException(404, "往来单位不存在")
-    for k, v in body.model_dump().items():
-        if k == "credit_limit":
-            p.credit_limit = to_cents(v)
-        elif hasattr(p, k):
-            setattr(p, k, v)
+    code, name = _clean_partner_code_name(body)
+    code = code or p.code  # 编辑时留空保持原编码，避免破坏已有档案
+    ptype_changed = body.ptype != p.ptype
+    name_changed = name != (p.name or "").strip() or ptype_changed
+    code_changed = code.strip().casefold() != (p.code or "").strip().casefold()
+    _validate_partner_duplicates(db, ptype=body.ptype, name=name, code=code, exclude_id=p.id,
+                                 check_name=name_changed, check_code=code_changed)
+    p.ptype = body.ptype
+    p.code = code
+    p.name = name
+    p.short_name = body.short_name
+    p.tax_no = body.tax_no
+    p.contact = body.contact
+    p.phone = body.phone
+    p.address = body.address
+    p.bank = body.bank
+    p.bank_account = body.bank_account
+    p.tax_rate = body.tax_rate
+    p.settle_days = body.settle_days
+    p.credit_limit = to_cents(body.credit_limit)
+    p.enabled = body.enabled
+    p.remark = body.remark
     log(db, user, "partner.update", p.name)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(400, f"往来单位编码「{code}」已存在")
     return partner_out(p)
+
+
+@router.delete("/partners/settle")
+def clear_settle(period: str, db=Depends(get_db), user=Depends(current_user)):
+    """清空自动核销记录，回到「按凭证顺序」的原始状态。
+
+    注意：必须定义在 DELETE /partners/{pid} 之前，否则 "settle" 会被
+    当成 pid 去解析整数，导致清空按钮永远返回 422。
+    """
+    olds = [s for s in db.scalars(select(Settle)).all() if s.is_auto]
+    for s in olds:
+        db.delete(s)
+    db.commit()
+    return {"removed": len(olds)}
 
 
 @router.delete("/partners/{pid}")
@@ -2547,16 +2663,6 @@ def run_settle(period: str, ptype: str | None = None, name: str | None = None,
     log(db, user, "partner.settle", period, f"{r['created']} 笔 / {from_cents(r['amount']):,.2f}")
     r["amount"] = from_cents(r["amount"])
     return r
-
-
-@router.delete("/partners/settle")
-def clear_settle(period: str, db=Depends(get_db), user=Depends(current_user)):
-    """清空自动核销记录，回到「按凭证顺序」的原始状态。"""
-    olds = [s for s in db.scalars(select(Settle)).all() if s.is_auto]
-    for s in olds:
-        db.delete(s)
-    db.commit()
-    return {"removed": len(olds)}
 
 
 @router.get("/partners/statement")

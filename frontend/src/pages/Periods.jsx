@@ -13,6 +13,7 @@ import { AppCtx } from '../context'
 import SurtaxCalculator from '../components/SurtaxCalculator'
 import DepreciationCalculator from '../components/DepreciationCalculator'
 import IncomeTaxCalculator from '../components/IncomeTaxCalculator'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const CARD_META = {
   vat_exempt: {
@@ -81,6 +82,7 @@ export default function Periods() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { message } = AntApp.useApp()
   const nav = useNavigate()
+  const actionLock = useSubmitLock(800)
   const currentPeriod = meta.open_period
   const currentRow = useMemo(
     () => meta.periods.find((p) => p.code === currentPeriod),
@@ -114,7 +116,7 @@ export default function Periods() {
     load()
   }
 
-  const runAction = async (key, fn, ok) => {
+  const runAction = (key, fn, ok) => actionLock(async () => {
     setBusyKey(key)
     try {
       const result = await fn()
@@ -127,7 +129,7 @@ export default function Periods() {
     } finally {
       setBusyKey('')
     }
-  }
+  })
 
   const generateVatTransfer = () => {
     runAction(
@@ -177,7 +179,7 @@ export default function Periods() {
     )
   }
 
-  const closePeriod = async () => {
+  const closePeriod = () => actionLock(async () => {
     setBusyKey('close')
     try {
       const r = await api.closePeriod(currentPeriod)
@@ -194,9 +196,9 @@ export default function Periods() {
     } finally {
       setBusyKey('')
     }
-  }
+  })
 
-  const reopenLast = async () => {
+  const reopenLast = () => actionLock(async () => {
     if (!meta.last_closed_period) return
     setBusyKey('reopen')
     try {
@@ -208,7 +210,7 @@ export default function Periods() {
     } finally {
       setBusyKey('')
     }
-  }
+  })
 
   const openVoucher = (voucher) => {
     if (voucher?.id) nav(`/vouchers/${voucher.id}`)

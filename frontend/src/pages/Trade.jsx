@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons'
 import { api, errMsg } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 import TradeOrders from '../components/trade/TradeOrders'
 import TradeEntries from '../components/trade/TradeEntries'
 import TradeInvoices from '../components/trade/TradeInvoices'
@@ -56,6 +57,7 @@ function FlowBar({ kind }) {
 export default function Trade({ kind }) {
   const { meta, period, readOnly } = useContext(AppCtx)
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(700)
   const [tm, setTm] = useState(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -110,7 +112,7 @@ export default function Trade({ kind }) {
     setTab('payments')
   }
 
-  const openRedForInvoice = async (invoice) => {
+  const openRedForInvoice = (invoice) => actionLock(async () => {
     try {
       const red = await api.tradeInvoiceToRed(invoice.id, {})
       message.success(`已按原发票 ${invoice.doc_no} 下推红字发票草稿 ${red.doc_no}`)
@@ -119,7 +121,7 @@ export default function Trade({ kind }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const pageTitle = isPurchase ? '采购管理' : '销售管理'
   const pageDesc = isPurchase

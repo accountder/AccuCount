@@ -6,6 +6,7 @@ import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { api, errMsg, fmt } from '../../api'
 import { AppCtx } from '../../context'
 import { RATES, accountOptionLabel, qtyText, taxRateLabel } from './shared'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 export default function InventoryItems({ invMeta, rev, reload, readOnly }) {
   const { readOnly: ctxReadOnly } = useContext(AppCtx)
@@ -15,6 +16,7 @@ export default function InventoryItems({ invMeta, rev, reload, readOnly }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form] = Form.useForm()
+  const saveLock = useSubmitLock()
   const { message } = AntApp.useApp()
 
   const load = async () => {
@@ -57,8 +59,13 @@ export default function InventoryItems({ invMeta, rev, reload, readOnly }) {
     setOpen(true)
   }
 
-  const submit = async () => {
-    const v = await form.validateFields()
+  const submit = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     const payload = {
       ...v,
       inventory_account_id: v.inventory_account_id || null,
@@ -73,7 +80,7 @@ export default function InventoryItems({ invMeta, rev, reload, readOnly }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const columns = [
     { title: '编码', dataIndex: 'code', width: 82, render: (v) => <span className="mono-num">{v}</span> },

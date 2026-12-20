@@ -3,6 +3,7 @@ import { Alert, Button, Form, Input, Modal, Select, Space, Switch, Table, Tag, A
 import { KeyOutlined, PlusOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons'
 import { AppCtx } from '../context'
 import { api, errMsg } from '../api'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const ROLE = {
   admin: { label: '管理员', color: 'red', desc: '全部权限，可管理账号、备份和结账' },
@@ -19,6 +20,8 @@ export default function Users() {
   const [resetting, setResetting] = useState(null)
   const [form] = Form.useForm()
   const [pwForm] = Form.useForm()
+  const saveLock = useSubmitLock()
+  const pwLock = useSubmitLock()
   const { message } = AntApp.useApp()
 
   const load = async () => {
@@ -46,8 +49,13 @@ export default function Users() {
     setEditing(r)
   }
 
-  const save = async () => {
-    const v = await form.validateFields()
+  const save = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     try {
       if (creating) {
         await api.createUser(v)
@@ -63,10 +71,15 @@ export default function Users() {
     } catch (e) {
       message.error(errMsg(e, '保存失败'))
     }
-  }
+  })
 
-  const resetPassword = async () => {
-    const v = await pwForm.validateFields()
+  const resetPassword = () => pwLock(async () => {
+    let v
+    try {
+      v = await pwForm.validateFields()
+    } catch {
+      return
+    }
     try {
       await api.resetUserPassword(resetting.id, { new_password: v.new_password })
       message.success(`已重置 ${resetting.username} 的密码，旧登录已失效`)
@@ -75,7 +88,7 @@ export default function Users() {
     } catch (e) {
       message.error(errMsg(e, '重置密码失败'))
     }
-  }
+  })
 
   return (
     <div>

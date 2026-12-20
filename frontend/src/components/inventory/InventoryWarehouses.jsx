@@ -4,11 +4,13 @@ import {
 } from 'antd'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { api, errMsg } from '../../api'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 export default function InventoryWarehouses({ invMeta, reload, readOnly }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form] = Form.useForm()
+  const saveLock = useSubmitLock()
   const { message } = AntApp.useApp()
   const rows = invMeta?.warehouses || []
   const kinds = invMeta?.warehouse_kinds || []
@@ -26,8 +28,13 @@ export default function InventoryWarehouses({ invMeta, reload, readOnly }) {
     setOpen(true)
   }
 
-  const submit = async () => {
-    const v = await form.validateFields()
+  const submit = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     try {
       if (editing) await api.updateWarehouse(editing.id, v)
       else await api.createWarehouse(v)
@@ -37,7 +44,7 @@ export default function InventoryWarehouses({ invMeta, reload, readOnly }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const columns = [
     { title: '编码', dataIndex: 'code', width: 110, render: (v) => <span className="mono-num">{v}</span> },

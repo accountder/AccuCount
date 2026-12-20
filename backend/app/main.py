@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from . import feishu_service
 from .api import router
 from .ai_service import AiError
-from .db import Base, SessionLocal, engine
+from .db import Base, SessionLocal, enable_wal, engine
 from .migrate import ensure_defaults, ensure_schema
 from .routers.ai import router as ai_router
 from .routers.feishu import router as feishu_router
@@ -25,6 +25,7 @@ DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    enable_wal()
     Base.metadata.create_all(engine)
     ensure_schema()
     db = SessionLocal()

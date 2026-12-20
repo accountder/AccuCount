@@ -12,6 +12,7 @@ import {
   itemOptionLabel, lineSummary, qtyText,
 } from './shared'
 import { ItemSelect, WarehouseSelect } from '../MasterSelects'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 const PURPOSE_HINT = {
   other_in: '按录入成本增加库存：金额或单价二选一；提交后生成「借 存货科目 / 贷 对方科目」的草稿凭证，会计审核后入账。',
@@ -65,6 +66,7 @@ export default function InventoryEntries({ invMeta, reload, readOnly, period, me
   const [detail, setDetail] = useState(null)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
+  const saveLock = useSubmitLock()
   const purpose = Form.useWatch('purpose', form) || 'other_in'
   const watchedLines = Form.useWatch('lines', form) || []
   const watchedWh = Form.useWatch('warehouse_id', form)
@@ -166,8 +168,13 @@ export default function InventoryEntries({ invMeta, reload, readOnly, period, me
     setFormOpen(true)
   }
 
-  const submit = async () => {
-    const v = await form.validateFields()
+  const submit = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     const p = v.purpose
     const payload = {
       purpose: p,
@@ -207,7 +214,7 @@ export default function InventoryEntries({ invMeta, reload, readOnly, period, me
     } finally {
       setSaving(false)
     }
-  }
+  })
 
   const doSubmit = async (entry) => {
     try {

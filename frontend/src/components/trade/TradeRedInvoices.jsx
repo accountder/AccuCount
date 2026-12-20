@@ -7,6 +7,7 @@ import { DeleteOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@a
 import dayjs from 'dayjs'
 import { api, errMsg } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import { StatusTag, VoucherLink } from './TradeBits'
 import { KIND_LABEL, STATUS, defaultBusinessDate, money, taxRateLabel } from './shared'
 
@@ -22,6 +23,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
   const KL = KIND_LABEL[kind]
   const { readOnly, period } = useContext(AppCtx)
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(600)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [filters, setFilters] = useState({ status: undefined, period: undefined })
@@ -113,7 +115,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
     [sourceInvoices, watchedSourceId],
   )
 
-  const createRed = async () => {
+  const createRed = () => actionLock(async () => {
     let v
     try {
       v = await createForm.validateFields()
@@ -135,7 +137,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
     } finally {
       setSaving(false)
     }
-  }
+  })
 
   // ---------------- 编辑草稿
   useEffect(() => {
@@ -170,7 +172,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
     } catch { /* 获取失败时仅依赖后端校验 */ }
   }
 
-  const saveEdit = async () => {
+  const saveEdit = () => actionLock(async () => {
     if (!editRed) return
     let v
     try {
@@ -199,9 +201,9 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doSubmit = async (red) => {
+  const doSubmit = (red) => actionLock(async () => {
     try {
       const r = await api.submitTradeRedInvoice(red.id)
       message.success(`红字发票已提交，生成凭证 ${r.voucher_no || ''}，并自动核销原发票往来挂账`)
@@ -211,9 +213,9 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doCancel = async (red) => {
+  const doCancel = (red) => actionLock(async () => {
     try {
       const r = await api.cancelTradeRedInvoice(red.id)
       message.success('红字发票已取消，凭证作废并清理对应核销')
@@ -223,9 +225,9 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDelete = async (red) => {
+  const doDelete = (red) => actionLock(async () => {
     try {
       await api.deleteTradeRedInvoice(red.id)
       message.success('红字发票草稿已删除')
@@ -234,7 +236,7 @@ export default function TradeRedInvoices({ kind, tm, prefill, onPrefillConsumed,
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const columns = [
     {

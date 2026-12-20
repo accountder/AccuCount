@@ -9,6 +9,7 @@ import {
 import dayjs from 'dayjs'
 import { api, errMsg, fmt } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const CATS = [
   { key: 'asset', label: '资产类' },
@@ -105,6 +106,7 @@ export default function OpeningBalances() {
   const [tab, setTab] = useState('asset')
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
+  const actionLock = useSubmitLock(700)
 
   const load = async (period = startPeriod) => {
     setLoading(true)
@@ -177,7 +179,7 @@ export default function OpeningBalances() {
     setRows(decorateRows(result.rows))
   }
 
-  const save = async () => {
+  const saveCore = async () => {
     setBusy(true)
     try {
       const result = await api.saveOpening({
@@ -210,8 +212,10 @@ export default function OpeningBalances() {
     }
   }
 
-  const confirm = async () => {
-    const saved = await save()
+  const save = () => actionLock(() => saveCore())
+
+  const confirm = () => actionLock(async () => {
+    const saved = await saveCore()
     if (!saved?.batch?.id) return
     setBusy(true)
     try {
@@ -224,9 +228,9 @@ export default function OpeningBalances() {
     } finally {
       setBusy(false)
     }
-  }
+  })
 
-  const unconfirm = async () => {
+  const unconfirm = () => actionLock(async () => {
     setBusy(true)
     try {
       await api.unconfirmOpening(data.batch.id)
@@ -238,7 +242,7 @@ export default function OpeningBalances() {
     } finally {
       setBusy(false)
     }
-  }
+  })
 
   const renderAmountInput = (row, field, disabled = false) => (
     <InputNumber

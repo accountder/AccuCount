@@ -1,0 +1,232 @@
+[
+  {
+    "name": "ai_ledger_generate_draft_rapid_click",
+    "property": "duplicate_toast",
+    "actions": [
+      {
+        "kind": "click",
+        "target": {
+          "selector": "#root > div:nth-of-type(1) > div:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(3) > ul:nth-of-type(1) > li:nth-of-type(3)",
+          "tag": "li",
+          "text": "发票台账",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-menu-item",
+          "fillable": false
+        }
+      },
+      {
+        "kind": "rapid_click",
+        "target": {
+          "selector": "div:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(2) > td:nth-of-type(8) > div:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)",
+          "tag": "button",
+          "text": "生成草稿",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-btn css-1wi58ja ant-btn-link ant-btn-color-link ant-btn-variant-link ant-btn",
+          "fillable": false
+        },
+        "clicks": 2,
+        "interval_ms": 25
+      }
+    ]
+  },
+  {
+    "name": "voucher_edit_save_and_audit_ghost_click",
+    "property": "duplicate_toast",
+    "actions": [
+      {
+        "kind": "click",
+        "target": {
+          "selector": "#root > div:nth-of-type(1) > div:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(2)",
+          "tag": "li",
+          "text": "凭证",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-menu-item",
+          "fillable": false
+        }
+      },
+      {
+        "kind": "rapid_click",
+        "target": {
+          "selector": "div:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(2) > td:nth-of-type(8) > div:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1)",
+          "tag": "a",
+          "text": "修改",
+          "aria": "",
+          "placeholder": "",
+          "cls": "",
+          "fillable": false
+        },
+        "clicks": 2,
+        "interval_ms": 15
+      },
+      {
+        "kind": "rapid_click",
+        "target": {
+          "selector": "div:nth-of-type(1) > div:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > button:nth-of-type(1)",
+          "tag": "button",
+          "text": "保存并审核",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-btn css-1wi58ja ant-btn-primary ant-btn-color-primary ant-btn-variant-solid",
+          "fillable": false
+        },
+        "clicks": 4,
+        "interval_ms": 50
+      }
+    ]
+  },
+  {
+    "name": "aging_clear_auto_settle_route_shadow",
+    "property": "duplicate_toast",
+    "actions": [
+      {
+        "kind": "click",
+        "target": {
+          "selector": "#root > div:nth-of-type(1) > div:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(2) > ul:nth-of-type(1) > li:nth-of-type(6)",
+          "tag": "li",
+          "text": "账龄分析",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-menu-item",
+          "fillable": false
+        }
+      },
+      {
+        "kind": "rapid_click",
+        "target": {
+          "selector": "div:nth-of-type(1) > div:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(5) > button:nth-of-type(1)",
+          "tag": "button",
+          "text": "清空自动核销记录",
+          "aria": "清空自动核销记录",
+          "placeholder": "",
+          "cls": "ant-btn css-1wi58ja ant-btn-default ant-btn-color-default ant-btn-variant-outlin",
+          "fillable": false
+        },
+        "clicks": 3,
+        "interval_ms": 15
+      }
+    ]
+  },
+  {
+    "name": "ai_ledger_regenerate_draft_rapid_click",
+    "property": "duplicate_toast",
+    "actions": [
+      {
+        "kind": "click",
+        "target": {
+          "selector": "#root > div:nth-of-type(1) > div:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(3) > ul:nth-of-type(1) > li:nth-of-type(3)",
+          "tag": "li",
+          "text": "发票台账",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-menu-item",
+          "fillable": false
+        }
+      },
+      {
+        "kind": "rapid_click",
+        "target": {
+          "selector": "div:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(3) > td:nth-of-type(8) > div:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)",
+          "tag": "button",
+          "text": "重生成草稿",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-btn css-1wi58ja ant-btn-link ant-btn-color-link ant-btn-variant-link ant-btn",
+          "fillable": false
+        },
+        "clicks": 3,
+        "interval_ms": 25
+      }
+    ]
+  },
+  {
+    "name": "voucher_list_audit_rapid_click",
+    "property": "conflicting_feedback",
+    "actions": [
+      {
+        "kind": "click",
+        "target": {
+          "selector": "#root > div:nth-of-type(1) > div:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(2)",
+          "tag": "li",
+          "text": "凭证",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-menu-item",
+          "fillable": false
+        }
+      },
+      {
+        "kind": "rapid_click",
+        "target": {
+          "selector": ".ant-table-tbody tr.ant-table-row:nth-of-type(1) a",
+          "tag": "a",
+          "text": "审核",
+          "aria": "",
+          "placeholder": "",
+          "cls": "",
+          "fillable": false
+        },
+        "clicks": 2,
+        "interval_ms": 20
+      }
+    ]
+  },
+  {
+    "name": "vat_save_adjustment_rapid_click",
+    "property": "duplicate_toast",
+    "actions": [
+      {
+        "kind": "click",
+        "target": {
+          "selector": "",
+          "tag": "li",
+          "text": "增值税",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-menu-item",
+          "fillable": false
+        }
+      },
+      {
+        "kind": "rapid_click",
+        "target": {
+          "selector": "",
+          "tag": "button",
+          "text": "保存",
+          "aria": "",
+          "placeholder": "",
+          "cls": "ant-btn ant-btn-primary",
+          "fillable": false
+        },
+        "clicks": 2,
+        "interval_ms": 25
+      }
+    ]
+  },
+  {
+    "name": "modules_dependency_warning_rapid_click",
+    "property": "duplicate_toast",
+    "actions": [
+      {
+        "kind": "goto",
+        "path": "/modules"
+      },
+      {
+        "kind": "rapid_click",
+        "target": {
+          "selector": ".ant-switch[aria-label=\"切换AI 财税\"]",
+          "tag": "button",
+          "text": "",
+          "aria": "切换AI 财税",
+          "placeholder": "",
+          "cls": "ant-switch",
+          "fillable": false
+        },
+        "clicks": 2,
+        "interval_ms": 25
+      }
+    ]
+  }
+]

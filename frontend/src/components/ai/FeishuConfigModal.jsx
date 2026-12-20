@@ -4,6 +4,7 @@ import {
 } from 'antd'
 import { ApiOutlined, SaveOutlined } from '@ant-design/icons'
 import { api, errMsg } from '../../api'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 const EMPTY_FORM = {
   enabled: false,
@@ -22,6 +23,8 @@ export default function FeishuConfigModal({ open, status, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState(null)
+  const saveLock = useSubmitLock(700)
+  const testLock = useSubmitLock(500)
 
   useEffect(() => {
     if (!open) return
@@ -46,7 +49,7 @@ export default function FeishuConfigModal({ open, status, onClose, onSaved }) {
   const webhookUrl = `${window.location.origin}${webhook.path || '/api/channels/feishu/events'}`
   const needSecret = !status?.has_secret
 
-  const runTest = async () => {
+  const runTest = () => testLock(async () => {
     const appId = form.app_id.trim()
     if (!appId) {
       setTestResult({ ok: false, message: '请先填写 App ID' })
@@ -62,9 +65,9 @@ export default function FeishuConfigModal({ open, status, onClose, onSaved }) {
     } finally {
       setTesting(false)
     }
-  }
+  })
 
-  const save = async () => {
+  const save = () => saveLock(async () => {
     const appId = form.app_id.trim()
     if (!appId) {
       message.warning('请填写 App ID')
@@ -106,7 +109,7 @@ export default function FeishuConfigModal({ open, status, onClose, onSaved }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
   return (
     <Modal

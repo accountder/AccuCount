@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { api, errMsg, fmt } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import { DRAFT_COLOR, rateText, shortTime } from './shared'
 
 const VOUCHER_STATUS = { draft: '待审核', audited: '已审核', posted: '已记账', void: '已作废' }
@@ -24,6 +25,7 @@ export default function VoucherDrafts({ aiMeta }) {
   const [detailLoading, setDetailLoading] = useState(false)
   const [vdate, setVdate] = useState(null)
   const [confirming, setConfirming] = useState(false)
+  const confirmLock = useSubmitLock(700)
 
   const load = useCallback(async (q = query) => {
     setLoading(true)
@@ -63,7 +65,7 @@ export default function VoucherDrafts({ aiMeta }) {
 
   const apply = () => setQuery({ ...filters, page: 1, size: query.size })
 
-  const confirmDraft = async () => {
+  const confirmDraft = () => confirmLock(async () => {
     if (!detail) return
     setConfirming(true)
     try {
@@ -77,7 +79,7 @@ export default function VoucherDrafts({ aiMeta }) {
     } finally {
       setConfirming(false)
     }
-  }
+  })
 
   const columns = [
     { title: '草稿', dataIndex: 'id', width: 52, render: (v) => `#${v}` },

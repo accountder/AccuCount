@@ -14,6 +14,7 @@ import {
   KIND_LABEL, STATUS, defaultBusinessDate, money, qtyText, taxRateLabel,
   toLinePayload, warehouseOptions,
 } from './shared'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
   const KL = KIND_LABEL[kind]
@@ -32,6 +33,9 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
   const [pushing, setPushing] = useState(false)
   const [form] = Form.useForm()
   const [pushForm] = Form.useForm()
+  const saveLock = useSubmitLock(600)
+  const pushLock = useSubmitLock(800)
+  const actionLock = useSubmitLock(600)
   const itemsById = useMemo(() => Object.fromEntries((tm?.items || []).map((i) => [i.id, i])), [tm])
 
   const load = async (nextQ = q, nextStatus = statusFilter) => {
@@ -82,8 +86,13 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
     setFormOpen(true)
   }
 
-  const save = async () => {
-    const v = await form.validateFields()
+  const save = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     const payload = {
       vdate: v.vdate.format('YYYY-MM-DD'),
       partner_id: v.partner_id,
@@ -102,9 +111,9 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doSubmit = async (o) => {
+  const doSubmit = (o) => actionLock(async () => {
     try {
       const r = await api.submitTradeOrder(o.id)
       message.success(`${r.doc_no} 已提交，可下推${KL.entry}`)
@@ -113,9 +122,9 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doCancel = async (o) => {
+  const doCancel = (o) => actionLock(async () => {
     try {
       const r = await api.cancelTradeOrder(o.id)
       message.success('订单已取消')
@@ -124,9 +133,9 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDelete = async (o) => {
+  const doDelete = (o) => actionLock(async () => {
     try {
       await api.deleteTradeOrder(o.id)
       message.success('草稿已删除')
@@ -135,7 +144,7 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const openPush = (o) => {
     pushForm.resetFields()
@@ -147,8 +156,13 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
     setPushOrder(o)
   }
 
-  const doPush = async () => {
-    const v = await pushForm.validateFields()
+  const doPush = () => pushLock(async () => {
+    let v
+    try {
+      v = await pushForm.validateFields()
+    } catch {
+      return
+    }
     const lots = {}
     for (const [k, val] of Object.entries(v.lot_codes || {})) {
       if (String(val || '').trim()) lots[k] = String(val).trim()
@@ -171,7 +185,7 @@ export default function TradeOrders({ kind, tm, onGoTab, reloadMeta }) {
     } finally {
       setPushing(false)
     }
-  }
+  })
 
   const columns = [
     {

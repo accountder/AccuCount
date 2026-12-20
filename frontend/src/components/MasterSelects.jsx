@@ -4,6 +4,7 @@ import {
 } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { api, errMsg } from '../api'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const PARTNER_LABEL = { supplier: '供应商', customer: '客户' }
 
@@ -63,6 +64,7 @@ export function PartnerSelect({
   tm, kind, value, onChange, onCreated, disabled, placeholder, ...rest
 }) {
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(700)
   const [form] = Form.useForm()
   const [open, setOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
@@ -100,7 +102,7 @@ export function PartnerSelect({
     setModalOpen(true)
   }
 
-  const submit = async () => {
+  const submit = () => actionLock(async () => {
     let v
     try {
       v = await form.validateFields()
@@ -120,7 +122,7 @@ export function PartnerSelect({
     } finally {
       setSaving(false)
     }
-  }
+  })
 
   return (
     <>
@@ -194,6 +196,7 @@ export function ItemSelect({
   defaultCategory = 'raw', defaultTaxRate = 1300, placeholder = '选择存货', ...rest
 }) {
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(700)
   const [form] = Form.useForm()
   const [open, setOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
@@ -223,7 +226,7 @@ export function ItemSelect({
     setModalOpen(true)
   }
 
-  const submit = async () => {
+  const submit = () => actionLock(async () => {
     let v
     try {
       v = await form.validateFields()
@@ -253,7 +256,7 @@ export function ItemSelect({
     } finally {
       setSaving(false)
     }
-  }
+  })
 
   return (
     <>
@@ -327,6 +330,7 @@ export function WarehouseSelect({
   defaultKind = 'normal', fixedKind = false, placeholder = '选择仓库', ...rest
 }) {
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(700)
   const [form] = Form.useForm()
   const [open, setOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
@@ -354,7 +358,7 @@ export function WarehouseSelect({
 
   const kindLabel = WAREHOUSE_KINDS.find((x) => x.value === defaultKind)?.label || '仓库'
 
-  const submit = async () => {
+  const submit = () => actionLock(async () => {
     let v
     try {
       v = await form.validateFields()
@@ -382,7 +386,7 @@ export function WarehouseSelect({
     } finally {
       setSaving(false)
     }
-  }
+  })
 
   return (
     <>

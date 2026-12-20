@@ -9,6 +9,7 @@ import { AppCtx } from '../context'
 import PeriodSelect from '../components/PeriodSelect'
 import TaxPolicyPanel from '../components/TaxPolicyPanel'
 import { useNavigate } from 'react-router-dom'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 export default function Vat() {
   const { meta, readOnly } = useContext(AppCtx)
@@ -19,7 +20,9 @@ export default function Vat() {
   const [year, setYear] = useState(null)
   const [chk, setChk] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
+  const saveLock = useSubmitLock(600)
   const { message } = AntApp.useApp()
   const navigate = useNavigate()
 
@@ -64,16 +67,24 @@ export default function Vat() {
     loadSub()
   }, [tab, period])
 
-  const save = async () => {
-    const v = await form.validateFields()
+  const save = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
+    setSaving(true)
     try {
       await api.saveVatBook({ period }, v)
       message.success('已保存调整项')
       load()
     } catch (e) {
       message.error(errMsg(e))
+    } finally {
+      setSaving(false)
     }
-  }
+  })
 
   const onPolicyChanged = async () => {
     await load()
@@ -263,7 +274,7 @@ export default function Vat() {
                       </Form.Item>
                       {!readOnly ? (
                         <Space>
-                          <Button type="primary" size="small" icon={<SaveOutlined />} onClick={save}>
+                          <Button type="primary" size="small" icon={<SaveOutlined />} loading={saving} disabled={readOnly} onClick={save}>
                             保存
                           </Button>
                         </Space>

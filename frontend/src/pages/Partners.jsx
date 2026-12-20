@@ -6,6 +6,7 @@ import {
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { api, errMsg, fmt } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const RATES = [
   { value: 1300, label: '13%' },
@@ -28,6 +29,9 @@ export default function Partners() {
   const [form] = Form.useForm()
   const watchedPtype = Form.useWatch('ptype', form)
   const typeLabel = watchedPtype === 'supplier' ? '供应商' : '客户'
+  const [saving, setSaving] = useState(false)
+  const saveLock = useSubmitLock(600)
+  const removeLock = useSubmitLock(600)
   const { message } = AntApp.useApp()
 
   const load = async () => {
@@ -58,13 +62,14 @@ export default function Partners() {
     setOpen(true)
   }
 
-  const submit = async () => {
+  const submit = () => saveLock(async () => {
     let v
     try {
       v = await form.validateFields()
     } catch {
       return
     }
+    setSaving(true)
     try {
       const saved = editing ? await api.updatePartner(editing.id, v) : await api.createPartner(v)
       const savedType = saved?.ptype === 'supplier' ? 'supplier' : 'customer'
@@ -74,18 +79,20 @@ export default function Partners() {
       else load()
     } catch (e) {
       message.error(errMsg(e))
+    } finally {
+      setSaving(false)
     }
-  }
+  })
 
-  const remove = async (r) => {
+  const remove = (r) => removeLock(async () => {
     try {
       await api.deletePartner(r.id)
       message.success('已删除')
-      load()
+      await load()
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const columns = [
     {
@@ -182,7 +189,7 @@ export default function Partners() {
         open={open}
         onClose={() => setOpen(false)}
         width={520}
-        extra={<Button type="primary" size="small" onClick={submit}>保存</Button>}
+        extra={<Button type="primary" size="small" loading={saving} disabled={saving} onClick={submit}>保存</Button>}
       >
         <Alert
           type={watchedPtype === 'supplier' ? 'warning' : 'info'}

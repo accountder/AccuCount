@@ -10,6 +10,7 @@ import { AppCtx } from '../../context'
 import { StatusTag, VoucherLink } from './TradeBits'
 import { PartnerSelect } from '../MasterSelects'
 import { KIND_LABEL, STATUS, defaultBusinessDate, money, settlementAccounts } from './shared'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, reloadMeta }) {
   const KL = KIND_LABEL[kind]
@@ -26,6 +27,8 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
   const [detail, setDetail] = useState(null)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
+  const saveLock = useSubmitLock(600)
+  const actionLock = useSubmitLock(600)
   const watchedInvoiceId = Form.useWatch('invoice_id', form)
 
   const accountOpts = useMemo(() => settlementAccounts(tm), [tm])
@@ -122,8 +125,13 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
     }
   }
 
-  const save = async () => {
-    const v = await form.validateFields()
+  const save = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     const payload = {
       kind,
       vdate: v.vdate.format('YYYY-MM-DD'),
@@ -145,9 +153,9 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doSubmit = async (p) => {
+  const doSubmit = (p) => actionLock(async () => {
     try {
       const r = await api.submitTradePayment(p.id)
       message.success(`已提交，生成凭证 ${r.voucher_no || ''}`)
@@ -157,9 +165,9 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doCancel = async (p) => {
+  const doCancel = (p) => actionLock(async () => {
     try {
       const r = await api.cancelTradePayment(p.id)
       message.success('已取消，草稿凭证已作废')
@@ -169,9 +177,9 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDelete = async (p) => {
+  const doDelete = (p) => actionLock(async () => {
     try {
       await api.deleteTradePayment(p.id)
       message.success('草稿已删除')
@@ -180,7 +188,7 @@ export default function TradePayments({ kind, tm, prefill, onPrefillConsumed, re
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const columns = [
     {

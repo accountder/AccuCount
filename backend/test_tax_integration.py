@@ -393,4 +393,9 @@ with TestClient(app) as client:
         assert rec["ok"] is True, (period, rec)
     ok("1-3 月全部凭证审核后，各期存货台账 = 总账勾稽通过")
 
+    # DELETE /partners/settle 必须命中清空核销接口，而不是被 /partners/{pid} 遮挡
+    cleared = check(client.delete("/api/partners/settle", headers=admin, params={"period": "2026-03"}))
+    assert isinstance(cleared.get("removed"), int), cleared
+    ok("清空自动核销记录接口可正常访问（不再被 DELETE /partners/{pid} 抢占导致 422）")
+
     print(f"\nP5 税务融合与往来核销测试全部通过：{PASSED} 项检查")

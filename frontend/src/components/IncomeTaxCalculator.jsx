@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import {
   Alert, App as AntApp, Button, Card, Checkbox, Col, Divider, Form, Input, InputNumber,
   Row, Space, Statistic, Switch, Tag,
@@ -6,6 +6,7 @@ import {
 import { CalculatorOutlined, CheckCircleOutlined, FileTextOutlined, ReloadOutlined } from '@ant-design/icons'
 import { api, errMsg, fmt } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
   const { period: contextPeriod, readOnly } = useContext(AppCtx)
@@ -22,6 +23,8 @@ export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
   const [confirmed, setConfirmed] = useState(false)
   const [checked, setChecked] = useState(false)
   const [form] = Form.useForm()
+  const actionLock = useSubmitLock(700)
+  const confirmModalRef = useRef(false)
 
   const query = {
     prior_loss: Number(priorLoss) || 0,
@@ -54,7 +57,7 @@ export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
   const invalidate = () => { setConfirmed(false); setChecked(false) }
   const recalculate = () => load(query)
 
-  const confirm = async () => {
+  const confirm = () => actionLock(async () => {
     if (!preview || !checked) return
     setBusy(true)
     try {
@@ -75,9 +78,11 @@ export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
     } finally {
       setBusy(false)
     }
-  }
+  })
 
   const generate = () => {
+    if (confirmModalRef.current) return
+    confirmModalRef.current = true
     modal.confirm({
       title: `${period} 企业所得税凭证`,
       content: (
@@ -89,7 +94,8 @@ export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
         </div>
       ),
       okText: preview?.current_accrual < 0 ? '生成冲回凭证' : '生成凭证',
-      onOk: async () => {
+      afterClose: () => { confirmModalRef.current = false },
+      onOk: () => actionLock(async () => {
         setBusy(true)
         try {
           const r = await api.createIncomeTaxVoucher(period)
@@ -103,7 +109,7 @@ export default function IncomeTaxCalculator({ period: periodProp, onChanged }) {
         } finally {
           setBusy(false)
         }
-      },
+      }),
     })
   }
 

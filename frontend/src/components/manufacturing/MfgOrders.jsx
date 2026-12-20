@@ -9,6 +9,7 @@ import {
 import dayjs from 'dayjs'
 import { api, errMsg } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import MfgIssueModal from './MfgIssueModal'
 import MfgCostModal from './MfgCostModal'
 import { WO_STATUS, itemSelectOptions, whSelectOptions, COST_TYPE } from './shared'
@@ -26,6 +27,7 @@ const round3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000
 export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRefresh }) {
   const { readOnly } = useContext(AppCtx)
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(600)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
@@ -160,7 +162,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     })
   }, [selectedBom, previewQty])
 
-  const saveOrder = async () => {
+  const saveOrder = () => actionLock(async () => {
     let v
     try {
       v = await orderForm.validateFields()
@@ -199,10 +201,10 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     } finally {
       setSavingOrder(false)
     }
-  }
+  })
 
   // ---------------- 工单动作
-  const doSubmitOrder = async (wo) => {
+  const doSubmitOrder = (wo) => actionLock(async () => {
     try {
       await api.submitManufacturingOrder(wo.id)
       message.success('工单已下达，进入「生产中」')
@@ -210,9 +212,9 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doCancelOrder = async (wo) => {
+  const doCancelOrder = (wo) => actionLock(async () => {
     try {
       await api.cancelManufacturingOrder(wo.id)
       message.success('工单已取消')
@@ -220,9 +222,9 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDeleteOrder = async (wo) => {
+  const doDeleteOrder = (wo) => actionLock(async () => {
     try {
       await api.deleteManufacturingOrder(wo.id)
       message.success('工单草稿已删除')
@@ -232,7 +234,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   // ---------------- 领料
   const openIssue = (wo) => {
@@ -251,7 +253,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     setIssueState({ order: wo, defaultLines })
   }
 
-  const saveIssue = async (payload, submitNow) => {
+  const saveIssue = (payload, submitNow) => actionLock(async () => {
     const wo = issueState?.order
     if (!wo) return
     setSavingAction(true)
@@ -266,10 +268,10 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     } finally {
       setSavingAction(false)
     }
-  }
+  })
 
   // ---------------- 费用归集
-  const saveCost = async (payload, submitNow) => {
+  const saveCost = (payload, submitNow) => actionLock(async () => {
     const wo = costState?.order
     if (!wo) return
     setSavingAction(true)
@@ -284,7 +286,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     } finally {
       setSavingAction(false)
     }
-  }
+  })
 
   // ---------------- 完工入库
   const openFinish = (wo) => {
@@ -303,7 +305,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     })
   }, [finishState])
 
-  const submitFinish = async () => {
+  const submitFinish = () => actionLock(async () => {
     const wo = finishState?.order
     if (!wo) return
     let v
@@ -329,7 +331,7 @@ export default function MfgOrders({ mm, businessDate, reloadKey, onChanged, onRe
     } finally {
       setSavingAction(false)
     }
-  }
+  })
 
   const columns = [
     {

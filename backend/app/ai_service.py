@@ -872,12 +872,32 @@ def _build_draft_lines(db: Session, invoice: Invoice, rule: AccountingRule, taxp
     except Exception:
         pass
 
-    payload = [{"account_id": x["account_id"], "debit": x["debit_cents"], "credit": x["credit_cents"]} for x in lines]
+    payload = _normalize_signed_payload(
+        [{"account_id": x["account_id"], "debit": x["debit_cents"], "credit": x["credit_cents"]} for x in lines]
+    )
     ok, msg = calc.validate_voucher_lines(payload)
     if not ok:
         raise AiError(f"规则生成的分录不合法：{msg}")
     confidence = 85 if not rule.is_default and not warnings else (70 if not rule.is_default else 50)
     return lines, warnings, confidence
+
+
+def _normalize_signed_payload(lines: list[dict]) -> list[dict]:
+    """把带符号草稿行（红字为负）转换为正式凭证的「单边正数」借贷方向。
+
+    草稿列表保留负数便于用户辨认红字；正式凭证行统一用相反方向正数，
+    保证「凭证行金额非负、单边有值」这一底线不因红字发票被破坏。
+    """
+    out = []
+    for x in lines:
+        d = int(x.get("debit", 0) or 0)
+        c = int(x.get("credit", 0) or 0)
+        out.append({
+            "account_id": x["account_id"],
+            "debit": (d if d > 0 else 0) + (-c if c < 0 else 0),
+            "credit": (c if c > 0 else 0) + (-d if d < 0 else 0),
+        })
+    return out
 
 
 def generate_draft(db: Session, invoice_id: int, user: dict | None = None) -> InvoiceDraft:
@@ -1029,7 +1049,9 @@ def confirm_draft(db: Session, draft_id: int, user: dict, vdate: str | None = No
         if not acc or not acc.is_leaf or not acc.enabled:
             raise AiError(f"草稿第 {l.line_no} 行科目不可用（ID={l.account_id}）")
         payload.append({"account_id": l.account_id, "debit": l.debit_cents, "credit": l.credit_cents})
-    ok, msg = calc.validate_voucher_lines(payload)
+    # 红字草稿以负数列示；正式凭证行翻到对侧正数，保证凭证行非负且单边有值
+    voucher_payload = _normalize_signed_payload(payload)
+    ok, msg = calc.validate_voucher_lines(voucher_payload)
     if not ok:
         raise AiError(msg)
 
@@ -1041,10 +1063,10 @@ def confirm_draft(db: Session, draft_id: int, user: dict, vdate: str | None = No
     )
     db.add(voucher)
     db.flush()
-    for i, l in enumerate(draft.lines, 1):
+    for i, (l, p) in enumerate(zip(draft.lines, voucher_payload), 1):
         db.add(VoucherLine(
             voucher_id=voucher.id, line_no=i, summary=l.summary[:200], account_id=l.account_id,
-            debit=l.debit_cents, credit=l.credit_cents, aux_type=l.aux_type or "",
+            debit=p["debit"], credit=p["credit"], aux_type=l.aux_type or "",
             aux_name=(l.aux_name or "")[:120], tax_rate=l.tax_rate or 0,
         ))
     link = db.scalar(select(InvoiceVoucherLink).where(InvoiceVoucherLink.invoice_id == inv.id))

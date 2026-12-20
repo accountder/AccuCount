@@ -9,6 +9,7 @@ import { api, errMsg } from '../../api'
 import { AppCtx } from '../../context'
 import { LineItemsSummary, StatusTag, VoucherLink } from './TradeBits'
 import { KIND_LABEL, STATUS, defaultBusinessDate, money, qtyText, taxRateLabel } from './shared'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 const round3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000
 
@@ -28,6 +29,8 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
   const [saving, setSaving] = useState(false)
   const [sourceEntries, setSourceEntries] = useState([])
   const [form] = Form.useForm()
+  const saveLock = useSubmitLock(600)
+  const actionLock = useSubmitLock(600)
   const watchedRefId = Form.useWatch('ref_entry_id', form)
   const watchedQtyMap = Form.useWatch('qty_map', form) || {}
 
@@ -140,8 +143,13 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
     return { gross, cost }
   }, [formLines, watchedQtyMap])
 
-  const save = async () => {
-    const v = await form.validateFields()
+  const save = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     const lines = formLines
       .map((l) => ({ source_line_id: l.id, qty: Number(watchedQtyMap[String(l.id)]) || 0, note: l.note || '' }))
       .filter((l) => l.qty > 0)
@@ -172,9 +180,9 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doSubmit = async (r) => {
+  const doSubmit = (r) => actionLock(async () => {
     try {
       const res = await api.submitTradeReturn(r.id)
       const parts = [`退货已提交，生成库存单 ${res.stock_entry_doc_no || ''}`]
@@ -187,9 +195,9 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doCancel = async (r) => {
+  const doCancel = (r) => actionLock(async () => {
     try {
       const res = await api.cancelTradeReturn(r.id)
       message.success('退货单已取消，退回库存已冲回')
@@ -199,9 +207,9 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDelete = async (r) => {
+  const doDelete = (r) => actionLock(async () => {
     try {
       await api.deleteTradeReturn(r.id)
       message.success('草稿已删除')
@@ -210,7 +218,7 @@ export default function TradeReturns({ kind, tm, reloadMeta }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const entryOptionLabel = (e) => {
     const rem = (e.lines || []).filter((l) => remainOf(l) > 0)

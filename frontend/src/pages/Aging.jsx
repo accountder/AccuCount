@@ -8,6 +8,7 @@ import dayjs from 'dayjs'
 import { api, errMsg, fmt } from '../api'
 import { AppCtx } from '../context'
 import PeriodSelect from '../components/PeriodSelect'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 export default function Aging() {
   const { meta } = useContext(AppCtx)
@@ -22,6 +23,7 @@ export default function Aging() {
   const [stmtName, setStmtName] = useState('')
   const [range, setRange] = useState([dayjs(period + '-01'), dayjs(period + '-01').endOf('month')])
   const { message } = AntApp.useApp()
+  const busyLock = useSubmitLock(500)
 
   const load = async () => {
     setLoading(true)
@@ -47,31 +49,31 @@ export default function Aging() {
     setRange([dayjs(period + '-01'), dayjs(period + '-01').endOf('month')])
   }, [period])
 
-  const doSettle = async () => {
+  const doSettle = () => busyLock(async () => {
     setBusy(true)
     try {
       const r = await api.runSettle({ period, ptype })
       message.success(`已核销 ${r.created} 笔，金额 ${fmt(r.amount)}`)
-      load()
+      await load()
     } catch (e) {
       message.error(errMsg(e))
     } finally {
       setBusy(false)
     }
-  }
+  })
 
-  const doClear = async () => {
+  const doClear = () => busyLock(async () => {
     setBusy(true)
     try {
       const r = await api.clearSettle({ period })
       message.success(`已清除 ${r.removed} 条自动核销记录`)
-      load()
+      await load()
     } catch (e) {
       message.error(errMsg(e))
     } finally {
       setBusy(false)
     }
-  }
+  })
 
   const openStatement = async (name) => {
     setTab('statement')

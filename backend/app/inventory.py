@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, DecimalException, InvalidOperation, ROUND_HALF_UP
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -85,17 +85,45 @@ class InventoryError(ValueError):
 
 
 # ------------------------------------------------------------------ 数值换算
+# SQLite INTEGER 是有符号 64 位整数。业务层先做保守上限校验，避免超限数值在
+# flush 落库时抛出 OverflowError 变成 HTTP 500；这些上限远高于中小企业真实业务量。
+SQLITE_INT_MAX = 9_223_372_036_854_775_807
+MAX_QTY_MILLI = 1_000_000_000_000  # 数量（×1000）绝对值上限：10 亿
+MAX_QTY_TEXT = "1,000,000,000"
+MAX_AMOUNT_CENTS = 99_999_999_999_999  # 单行金额上限：999,999,999,999.99 元
+MAX_AMOUNT_TEXT = "999,999,999,999.99"
+
+
 def to_qty_milli(value) -> int:
     """数量（元单位）→ 千分位整数。"""
     if value is None or value == "":
         raise InventoryError("数量不能为空")
     try:
         d = Decimal(str(value))
-    except (InvalidOperation, ValueError):
+    except (InvalidOperation, ValueError, OverflowError):
         raise InventoryError(f"数量格式不正确：{value}")
     if not d.is_finite():
         raise InventoryError(f"数量格式不正确：{value}")
-    return int((d * QTY_SCALE).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    # 先按阈值拦截超大指数（Decimal 乘法遇到 1e999999 会抛 decimal.Overflow），再量化。
+    if abs(d) > Decimal(MAX_QTY_MILLI + 1) / QTY_SCALE:
+        raise InventoryError(f"数量超出系统支持范围（绝对值不能超过 {MAX_QTY_TEXT}）")
+    try:
+        milli = int((d * QTY_SCALE).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    except (DecimalException, OverflowError):
+        raise InventoryError(f"数量超出系统支持范围（绝对值不能超过 {MAX_QTY_TEXT}）")
+    if abs(milli) > MAX_QTY_MILLI:
+        raise InventoryError(f"数量超出系统支持范围（绝对值不能超过 {MAX_QTY_TEXT}）")
+    return milli
+
+
+def _parse_entry_amount(value, idx: int, label: str) -> int:
+    try:
+        cents = to_cents(value)
+    except (InvalidOperation, ValueError, OverflowError):
+        raise InventoryError(f"第 {idx} 行{label}格式不正确")
+    if abs(cents) > MAX_AMOUNT_CENTS:
+        raise InventoryError(f"第 {idx} 行{label}超出系统支持范围（单行不能超过 {MAX_AMOUNT_TEXT} 元）")
+    return cents
 
 
 def from_qty_milli(milli: int) -> float:
@@ -103,14 +131,18 @@ def from_qty_milli(milli: int) -> float:
 
 
 def unit_cost_from_amount(amount_cents: int, qty_milli: int) -> int:
-    """金额（分）÷ 数量 → 单位成本（万分之一元）。"""
-    if not qty_milli:
+    """金额（分）÷ 数量 → 单位成本（万分之一元），half-up，整数运算无精度上限。"""
+    q = int(qty_milli)
+    if not q:
         return 0
-    return int(
-        (Decimal(int(amount_cents)) * 100000 / Decimal(int(qty_milli))).quantize(
-            Decimal("1"), rounding=ROUND_HALF_UP
-        )
-    )
+    n = int(amount_cents)
+    sign = -1 if (n < 0) != (q < 0) else 1
+    n, q = abs(n), abs(q)
+    # |n * 100000 / q| 的 half-up：floor((2*n*100000 + q) / (2*q))
+    uc = sign * ((2 * n * 100000 + q) // (2 * q))
+    if abs(uc) > SQLITE_INT_MAX:
+        raise InventoryError("金额与数量比例超出系统支持范围，请检查单价或数量")
+    return uc
 
 
 def unit_price_cents(amount_cents: int, qty_milli: int) -> int:
@@ -380,7 +412,7 @@ def _parse_entry_lines(db: Session, purpose: str, raw_lines: list[dict]) -> list
             if amount is not None and unit_cost is not None:
                 raise InventoryError(f"第 {idx} 行金额与单价只能填写一个")
             if amount is not None:
-                line_amount = to_cents(amount)
+                line_amount = _parse_entry_amount(amount, idx, "入库金额")
                 if line_amount <= 0:
                     raise InventoryError(f"第 {idx} 行入库金额必须大于 0")
             elif unit_cost is not None:
@@ -403,7 +435,7 @@ def _parse_entry_lines(db: Session, purpose: str, raw_lines: list[dict]) -> list
                 if amount is not None and unit_cost is not None:
                     raise InventoryError(f"第 {idx} 行金额与单价只能填写一个")
                 if amount is not None:
-                    line_amount = to_cents(amount)
+                    line_amount = _parse_entry_amount(amount, idx, "盘盈金额")
                     if line_amount <= 0:
                         raise InventoryError(f"第 {idx} 行盘盈金额必须大于 0")
                 elif unit_cost is not None:
@@ -422,7 +454,7 @@ def _parse_entry_lines(db: Session, purpose: str, raw_lines: list[dict]) -> list
                 if amount is not None and unit_cost is not None:
                     raise InventoryError(f"第 {idx} 行金额与单价只能填写一个")
                 if amount is not None:
-                    line_amount = to_cents(amount)
+                    line_amount = _parse_entry_amount(amount, idx, "完工入库成本")
                     if line_amount <= 0:
                         raise InventoryError(f"第 {idx} 行完工入库成本必须大于 0")
                 elif unit_cost is not None:
@@ -435,6 +467,9 @@ def _parse_entry_lines(db: Session, purpose: str, raw_lines: list[dict]) -> list
         else:  # other_out / transfer / material_issue
             if amount is not None or unit_cost is not None:
                 raise InventoryError(f"第 {idx} 行出库成本由系统按计价方法计算，请勿填写金额或单价")
+
+        if line_amount is not None and abs(line_amount) > MAX_AMOUNT_CENTS:
+            raise InventoryError(f"第 {idx} 行金额超出系统支持范围（单行不能超过 {MAX_AMOUNT_TEXT} 元）")
 
         prepared.append({
             "line_no": idx,

@@ -18,8 +18,11 @@ os.environ.pop("CNERP_DB_URL", None)
 os.environ.pop("CNERP_DATA", None)
 
 from fastapi.testclient import TestClient
+from sqlalchemy import update as sa_update
 
+from app.db import SessionLocal
 from app.main import app
+from app.models_trade import TradeOrderLine
 
 PASSED = 0
 
@@ -433,5 +436,46 @@ with TestClient(app) as client:
     # 已审核入库单取消被拦截
     err(client.post(f"/api/trade/entries/{sr['id']}/cancel", headers=admin), "已开票")
     ok("已开票入库单禁止直接取消")
+
+    # ------------------------------------------------------------------ 9. 极值边界保护（保存/下推均返回 400，而非 500）
+    base_order = {
+        "vdate": "2026-01-22", "partner_id": sup2["id"],
+        "lines": [{"item_id": item_s["id"], "qty": 10, "unit_price": 100, "tax_rate": 300}],
+    }
+    for line, keyword in [
+        ({"qty": 999999999999, "unit_price": 999999999999}, "数量超出系统支持范围"),
+        ({"qty": 10, "unit_price": 999999999999}, "单价超出系统支持范围"),
+        ({"qty": 999999999, "unit_price": 1000000}, "金额超出系统支持范围"),
+    ]:
+        bad = {**base_order, "lines": [{"item_id": item_s["id"], "tax_rate": 300, **line}]}
+        err(client.post("/api/trade/orders?kind=purchase", headers=admin, json=bad), keyword)
+    ok("订单极值数量 / 单价 / 金额在保存草稿阶段即返回 400")
+
+    err(client.post("/api/inventory/entries", headers=admin, json={
+        "purpose": "other_in", "vdate": "2026-01-22", "warehouse_id": wh["id"],
+        "offset_account_id": accs["2241"],
+        "lines": [{"item_id": item_s["id"], "qty": 1, "amount": 1_000_000_000_000}],
+    }), "金额超出系统支持范围")
+    err(client.post("/api/inventory/entries", headers=admin, json={
+        "purpose": "other_in", "vdate": "2026-01-22", "warehouse_id": wh["id"],
+        "offset_account_id": accs["2241"],
+        "lines": [{"item_id": item_s["id"], "qty": 999999999999, "amount": 1}],
+    }), "数量超出系统支持范围")
+    ok("库存单极值数量 / 金额返回 400")
+
+    # 模拟修复前已存在的极值订单：下推时必须被业务校验拦截为 400，不能触发 SQLite 溢出 500
+    legacy = check(client.post("/api/trade/orders?kind=purchase", headers=admin, json=base_order))
+    legacy = check(client.post(f"/api/trade/orders/{legacy['id']}/submit", headers=admin))
+    with SessionLocal() as db:
+        db.execute(
+            sa_update(TradeOrderLine)
+            .where(TradeOrderLine.order_id == legacy["id"])
+            .values(qty=999_999_999_999_000, unit_price=999_999_999_999_00)
+        )
+        db.commit()
+    err(client.post(f"/api/trade/orders/{legacy['id']}/push", headers=admin, json={
+        "warehouse_id": wh["id"], "vdate": "2026-01-22",
+    }), "超出系统支持范围")
+    ok("历史极值订单下推被拦截为 400，不再触发 500")
 
 print(f"\n全部通过：{PASSED} 项检查")

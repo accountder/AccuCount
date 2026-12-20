@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert, Button, Card, DatePicker, Input, InputNumber, Modal, Select, Space, Tag, Tooltip, Popconfirm,
   App as AntApp,
@@ -11,6 +11,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { api, errMsg, fmt } from '../api'
 import { AppCtx } from '../context'
+import useSubmitLock from '../hooks/useSubmitLock'
 
 const STATUS = {
   draft: { label: '未审核', color: 'default' },
@@ -287,6 +288,7 @@ export default function VoucherEdit() {
   const [note, setNote] = useState('')
   const [lines, setLines] = useState([emptyLine(), emptyLine()])
   const [saving, setSaving] = useState(false)
+  const [acting, setActing] = useState(false)
   const [loading, setLoading] = useState(!!id)
   const [partners, setPartners] = useState([])
   const [quickOpen, setQuickOpen] = useState(false)
@@ -295,6 +297,22 @@ export default function VoucherEdit() {
   const [quickTaxRate, setQuickTaxRate] = useState(1300)
   const [quickLine, setQuickLine] = useState(null)
   const [quickSaving, setQuickSaving] = useState(false)
+  const quickLock = useSubmitLock()
+
+  // 同步动作锁 + 成功后的短冷却：既拦住同一帧的连点，也拦住导航/重新加载完成后
+  // 鼠标仍停在原坐标、把「保存并审核」的余下连点误打到「反审核」上的幽灵点击。
+  const actionLockRef = useRef(false)
+  const actionGuardUntilRef = useRef(0)
+  const guardAction = useCallback(async (fn) => {
+    if (actionLockRef.current || Date.now() < actionGuardUntilRef.current) return undefined
+    actionLockRef.current = true
+    try {
+      return await fn()
+    } finally {
+      actionLockRef.current = false
+      actionGuardUntilRef.current = Date.now() + 600
+    }
+  }, [])
 
   const readOnly = !canWrite || (voucher ? voucher.status !== 'draft' : false)
   const periodOfDate = date.format('YYYY-MM')
@@ -518,7 +536,7 @@ export default function VoucherEdit() {
     }
   }
 
-  const save = async (thenAudit = false, thenNew = false) => {
+  const save = (thenAudit = false, thenNew = false) => guardAction(async () => {
     const p = payload()
     if (!p.lines.length) return message.warning('请至少录入一行有效分录')
     if (totals.diff !== 0) {
@@ -547,9 +565,11 @@ export default function VoucherEdit() {
         nav('/vouchers/new', { replace: true })
       } else {
         nav(`/vouchers/${saved.id}`, { replace: true })
-        if (id) {
+        try {
           const v = await api.voucher(saved.id)
           setVoucher(v)
+        } catch (e) {
+          message.error(errMsg(e))
         }
       }
     } catch (e) {
@@ -557,9 +577,10 @@ export default function VoucherEdit() {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doAct = async (a, ok) => {
+  const doAct = (a, ok) => guardAction(async () => {
+    setActing(true)
     try {
       await api.voucherAction(Number(id), a)
       message.success(ok)
@@ -567,20 +588,25 @@ export default function VoucherEdit() {
       setVoucher(v)
     } catch (e) {
       message.error(errMsg(e))
+    } finally {
+      setActing(false)
     }
-  }
+  })
 
-  const remove = async () => {
+  const remove = () => guardAction(async () => {
+    setActing(true)
     try {
       await api.deleteVoucher(Number(id))
       message.success('已删除')
       nav('/vouchers')
     } catch (e) {
       message.error(errMsg(e))
+    } finally {
+      setActing(false)
     }
-  }
+  })
 
-  const createQuickAccount = async () => {
+  const createQuickAccount = () => quickLock(async () => {
     if (!quickName.trim()) return message.warning('请输入客户 / 供应商名称')
     setQuickSaving(true)
     try {
@@ -615,18 +641,27 @@ export default function VoucherEdit() {
     } finally {
       setQuickSaving(false)
     }
-  }
+  })
 
-  const doCopy = async () => {
-    const target = meta.open_period ? `${meta.open_period}-01` : meta.today
+  const doCopy = () => guardAction(async () => {
+    setActing(true)
     try {
+      const target = meta.open_period ? `${meta.open_period}-01` : meta.today
       const v = await api.copyVoucher(Number(id), { date: target })
       message.success(`已复制为 ${v.no}（${v.period}）`)
       nav(`/vouchers/${v.id}`, { replace: true })
+      try {
+        const copied = await api.voucher(v.id)
+        setVoucher(copied)
+      } catch (e) {
+        message.error(errMsg(e))
+      }
     } catch (e) {
       message.error(errMsg(e))
+    } finally {
+      setActing(false)
     }
-  }
+  })
 
   const canEdit = !readOnly && !closedPeriod
   const showCopy = !!voucher && !canEdit && canWrite
@@ -666,35 +701,35 @@ export default function VoucherEdit() {
         <Space className="voucher-head-actions">
           {canEdit ? (
             <>
-              <Button icon={<SaveOutlined />} loading={saving} onClick={() => save(false, false)}>
+              <Button icon={<SaveOutlined />} loading={saving} disabled={acting} onClick={() => save(false, false)}>
                 保存
               </Button>
               {!id ? (
-                <Button loading={saving} onClick={() => save(false, true)}>
+                <Button loading={saving} disabled={acting} onClick={() => save(false, true)}>
                   保存并新增
                 </Button>
               ) : null}
-              <Button type="primary" loading={saving} onClick={() => save(true, false)}>
+              <Button type="primary" loading={saving} disabled={acting} onClick={() => save(true, false)}>
                 保存并审核
               </Button>
             </>
           ) : null}
           {canWrite && voucher?.status === 'draft' && !closedPeriod ? (
-            <Button onClick={() => doAct('audit', '已审核')}>审核</Button>
+            <Button loading={acting} disabled={saving} onClick={() => doAct('audit', '已审核')}>审核</Button>
           ) : null}
           {canWrite && voucher?.status === 'audited' && !closedPeriod ? (
-            <Button onClick={() => doAct('unaudit', '已反审核')}>反审核</Button>
+            <Button loading={acting} disabled={saving} onClick={() => doAct('unaudit', '已反审核')}>反审核</Button>
           ) : null}
           {showCopy ? (
             <Tooltip title={`把这张凭证复制成 ${meta.open_period || '本期'} 的新凭证，原凭证不动`}>
-              <Button icon={<CopyOutlined />} onClick={doCopy}>
+              <Button icon={<CopyOutlined />} loading={acting} disabled={saving} onClick={doCopy}>
                 复制为新凭证
               </Button>
             </Tooltip>
           ) : null}
           {canWrite && voucher && (voucher.status === 'draft' || voucher.status === 'void') && !closedPeriod ? (
-            <Popconfirm title="确认删除该凭证？" onConfirm={remove} okButtonProps={{ danger: true }}>
-              <Button danger icon={<DeleteOutlined />}>删除</Button>
+            <Popconfirm title="确认删除该凭证？" onConfirm={remove} okButtonProps={{ danger: true, loading: acting }}>
+              <Button danger icon={<DeleteOutlined />} loading={acting} disabled={saving}>删除</Button>
             </Popconfirm>
           ) : null}
         </Space>

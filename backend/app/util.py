@@ -3,17 +3,37 @@
 金额在库内一律为整数「分」。
 """
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+# 金额上限：留出安全余量，保证换算成分后仍是 SQLite 有符号 64 位整数。
+MAX_SAFE_CENTS = 9_000_000_000_000_000_000
+MAX_SAFE_YUAN = Decimal("90000000000000000")
 
 
 def to_cents(value) -> int:
-    """把 123.45 / '123.45' / Decimal 转成 12345 分。空值返回 0。"""
+    """把 123.45 / '123.45' / Decimal 转成 12345 分。空值返回 0。
+
+    非法格式、NaN/Infinity 或换算后超出 64 位整数安全范围时抛出 ValueError，
+    由调用方转为业务错误，避免底层 decimal.InvalidOperation 冒泡成 HTTP 500。
+    """
     if value is None or value == "":
         return 0
+    if isinstance(value, bool):
+        raise ValueError(f"金额格式不正确：{value}")
     if isinstance(value, int):
+        if abs(value) > MAX_SAFE_CENTS // 100:
+            raise ValueError(f"金额超出系统支持范围：{value}")
         return value * 100
-    d = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    return int(d * 100)
+    try:
+        d = Decimal(str(value))
+        if not d.is_finite() or abs(d) > MAX_SAFE_YUAN:
+            raise ValueError(f"金额格式不正确或超出范围：{value}")
+        cents = int(d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) * 100)
+    except InvalidOperation:
+        raise ValueError(f"金额格式不正确或超出范围：{value}")
+    if abs(cents) > MAX_SAFE_CENTS:
+        raise ValueError(f"金额超出系统支持范围：{value}")
+    return cents
 
 
 def from_cents(cents) -> float:

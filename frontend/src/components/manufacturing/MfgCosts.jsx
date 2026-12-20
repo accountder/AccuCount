@@ -6,6 +6,7 @@ import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api, errMsg } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import MfgCostModal from './MfgCostModal'
 import { COST_TYPE } from './shared'
 import { StatusTag, VoucherLink } from '../trade/TradeBits'
@@ -20,6 +21,7 @@ const STATUS_OPTIONS = [
 export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
   const { readOnly } = useContext(AppCtx)
   const { message } = AntApp.useApp()
+  const actionLock = useSubmitLock(600)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState(undefined)
@@ -72,7 +74,7 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
     setModalOpen(true)
   }
 
-  const save = async (payload, submitNow) => {
+  const save = (payload, submitNow) => actionLock(async () => {
     setSaving(true)
     try {
       let r
@@ -94,9 +96,9 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doSubmit = async (row) => {
+  const doSubmit = (row) => actionLock(async () => {
     try {
       const r = await api.submitManufacturingCost(row.id)
       message.success(`费用归集单已提交，生成凭证 ${r.voucher_no || ''}`)
@@ -105,9 +107,9 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doCancel = async (row) => {
+  const doCancel = (row) => actionLock(async () => {
     try {
       await api.cancelManufacturingCost(row.id)
       message.success('费用归集单已取消，凭证已作废并从工单成本中剔除')
@@ -116,9 +118,9 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
-  const doDelete = async (row) => {
+  const doDelete = (row) => actionLock(async () => {
     try {
       await api.deleteManufacturingCost(row.id)
       message.success('草稿已删除')
@@ -127,7 +129,7 @@ export default function MfgCosts({ mm, businessDate, reloadKey, onChanged }) {
     } catch (e) {
       message.error(errMsg(e))
     }
-  }
+  })
 
   const fixedOrder = useMemo(() => (editing ? {
     id: editing.work_order_id,

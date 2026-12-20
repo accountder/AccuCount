@@ -14,6 +14,7 @@ import {
   KIND_LABEL, STATUS, defaultBusinessDate, money, qtyText, taxRateLabel, toLinePayload,
   warehouseOptions,
 } from './shared'
+import useSubmitLock from '../../hooks/useSubmitLock'
 
 export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
   const KL = KIND_LABEL[kind]
@@ -30,6 +31,8 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
   const [detail, setDetail] = useState(null)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
+  const saveLock = useSubmitLock(600)
+  const actionLock = useSubmitLock(600)
 
   const load = async (nextQ = q, nextFilters = filters) => {
     setLoading(true)
@@ -85,8 +88,13 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
     setFormOpen(true)
   }
 
-  const save = async () => {
-    const v = await form.validateFields()
+  const save = () => saveLock(async () => {
+    let v
+    try {
+      v = await form.validateFields()
+    } catch {
+      return
+    }
     const payload = {
       vdate: v.vdate.format('YYYY-MM-DD'),
       partner_id: v.partner_id,
@@ -107,9 +115,9 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const doSubmit = async (e) => {
+  const doSubmit = (e) => actionLock(async () => {
     try {
       const r = await api.submitTradeEntry(e.id)
       message.success(r.voucher_no ? `已提交，生成库存凭证 ${r.voucher_no}（待审核）` : '已提交')
@@ -119,9 +127,9 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
     } catch (err) {
       message.error(errMsg(err))
     }
-  }
+  })
 
-  const doCancel = async (e) => {
+  const doCancel = (e) => actionLock(async () => {
     try {
       const r = await api.cancelTradeEntry(e.id)
       message.success('单据已取消，反向流水已追加' + (r.voucher_status === 'void' ? '，草稿凭证已作废' : ''))
@@ -131,9 +139,9 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
     } catch (err) {
       message.error(errMsg(err))
     }
-  }
+  })
 
-  const doDelete = async (e) => {
+  const doDelete = (e) => actionLock(async () => {
     try {
       await api.deleteTradeEntry(e.id)
       message.success('草稿已删除')
@@ -142,9 +150,9 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
     } catch (err) {
       message.error(errMsg(err))
     }
-  }
+  })
 
-  const doInvoice = async (e) => {
+  const doInvoice = (e) => actionLock(async () => {
     try {
       const r = await api.tradeEntryInvoice(e.id, {})
       message.success(`已生成${KL.invoice}草稿 ${r.doc_no}，请到「发票」页签核对并提交`)
@@ -154,9 +162,9 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
     } catch (err) {
       message.error(errMsg(err))
     }
-  }
+  })
 
-  const doReturn = async (e) => {
+  const doReturn = (e) => actionLock(async () => {
     try {
       const r = await api.tradeEntryReturn(e.id, {})
       message.success(`已生成${KL.ret}草稿 ${r.doc_no}，请到「退货」页签核对并提交`)
@@ -166,7 +174,7 @@ export default function TradeEntries({ kind, tm, onGoTab, reloadMeta }) {
     } catch (err) {
       message.error(errMsg(err))
     }
-  }
+  })
 
   const canInvoice = (e) => e.status === 'submitted' && (e.lines || []).some((l) => Number(l.qty) - Number(l.invoiced_qty) > 0.0001)
   const canReturn = (e) => e.status === 'submitted' && (e.lines || []).some((l) => Number(l.invoiced_qty) - Number(l.returned_qty) > 0.0001)

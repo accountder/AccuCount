@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { api, errMsg, fmt } from '../../api'
 import { AppCtx } from '../../context'
+import useSubmitLock from '../../hooks/useSubmitLock'
 import {
   CATEGORY_COLOR, DIRECTION_COLOR, ENTRY_COLOR, INVOICE_STATUS_COLOR, rateText, shortTime,
 } from './shared'
@@ -35,6 +36,11 @@ export default function InvoiceLedger({ aiMeta }) {
   const [manualForm] = Form.useForm()
   const [manualSaving, setManualSaving] = useState(false)
   const [genResult, setGenResult] = useState(null)
+  const [generatingOne, setGeneratingOne] = useState(null)
+  const generateLock = useSubmitLock(600)
+  const saveLock = useSubmitLock()
+  const manualLock = useSubmitLock()
+  const removeLock = useSubmitLock(500)
 
   const hasActiveFilters = Object.values(filters || {}).some((v) => v !== undefined && v !== null && v !== '')
 
@@ -95,32 +101,37 @@ export default function InvoiceLedger({ aiMeta }) {
     if (detail?.id) await openDetail(detail.id)
   }
 
-  const generateOne = async (id) => {
+  const generateOne = (id) => generateLock(async () => {
+    setGeneratingOne(id)
     try {
       const draft = await api.aiGenerateInvoiceDraft(id)
       message.success(`已生成凭证草稿 #${draft.id}（规则：${draft.rule_name}）`)
       await refreshAll()
     } catch (e) {
       message.error(errMsg(e, '生成草稿失败'))
-    }
-  }
-
-  const generateBatch = async () => {
-    if (!selectedKeys.length) return
-    setGenerating(true)
-    try {
-      const r = await api.aiGenerateDrafts(selectedKeys)
-      setGenResult(r)
-      setSelectedKeys([])
-      await load()
-    } catch (e) {
-      message.error(errMsg(e, '批量生成草稿失败'))
     } finally {
-      setGenerating(false)
+      setGeneratingOne(null)
     }
+  })
+
+  const generateBatch = () => {
+    if (!selectedKeys.length) return
+    return generateLock(async () => {
+      setGenerating(true)
+      try {
+        const r = await api.aiGenerateDrafts(selectedKeys)
+        setGenResult(r)
+        setSelectedKeys([])
+        await load()
+      } catch (e) {
+        message.error(errMsg(e, '批量生成草稿失败'))
+      } finally {
+        setGenerating(false)
+      }
+    })
   }
 
-  const removeInvoice = async (id) => {
+  const removeInvoice = (id) => removeLock(async () => {
     try {
       await api.aiDeleteInvoice(id)
       message.success('发票已删除')
@@ -129,9 +140,9 @@ export default function InvoiceLedger({ aiMeta }) {
     } catch (e) {
       message.error(errMsg(e, '删除失败'))
     }
-  }
+  })
 
-  const saveClassification = async () => {
+  const saveClassification = () => saveLock(async () => {
     if (!detail) return
     try {
       const vals = await editForm.validateFields()
@@ -146,9 +157,9 @@ export default function InvoiceLedger({ aiMeta }) {
     } finally {
       setSaving(false)
     }
-  }
+  })
 
-  const submitManual = async () => {
+  const submitManual = () => manualLock(async () => {
     try {
       const vals = await manualForm.validateFields()
       setManualSaving(true)
@@ -172,7 +183,7 @@ export default function InvoiceLedger({ aiMeta }) {
     } finally {
       setManualSaving(false)
     }
-  }
+  })
 
   const summary = data.summary || {}
 
@@ -271,7 +282,14 @@ export default function InvoiceLedger({ aiMeta }) {
         <Space size={8} wrap>
           <Button type="link" size="small" style={{ padding: 0 }} onClick={() => openDetail(r.id)}>详情</Button>
           {!readOnly && r.can_generate_draft ? (
-            <Button type="link" size="small" style={{ padding: 0 }} onClick={() => generateOne(r.id)}>
+            <Button
+              type="link"
+              size="small"
+              style={{ padding: 0 }}
+              loading={generatingOne === r.id}
+              disabled={generating || (generatingOne !== null && generatingOne !== r.id)}
+              onClick={() => generateOne(r.id)}
+            >
               {r.draft_id ? '重生成草稿' : '生成草稿'}
             </Button>
           ) : null}
@@ -283,7 +301,7 @@ export default function InvoiceLedger({ aiMeta }) {
         </Space>
       ),
     },
-  ], [readOnly, detail, openDetail])
+  ], [readOnly, detail, openDetail, generating, generatingOne, load])
 
   const linesColumns = [
     { title: '项目名称', dataIndex: 'item_name', ellipsis: true },
@@ -390,7 +408,14 @@ export default function InvoiceLedger({ aiMeta }) {
           <span>已选择 <b>{selectedKeys.length}</b> 张可生成草稿的发票</span>
           <Space>
             <Button size="small" onClick={() => setSelectedKeys([])}>取消选择</Button>
-            <Button size="small" type="primary" icon={<FileAddOutlined />} loading={generating} onClick={generateBatch}>
+            <Button
+              size="small"
+              type="primary"
+              icon={<FileAddOutlined />}
+              loading={generating}
+              disabled={generatingOne !== null}
+              onClick={generateBatch}
+            >
               批量生成凭证草稿
             </Button>
           </Space>
@@ -442,7 +467,13 @@ export default function InvoiceLedger({ aiMeta }) {
         extra={detail ? (
           <Space>
             {!readOnly && detail.can_generate_draft ? (
-              <Button type="primary" size="small" onClick={() => generateOne(detail.id)}>
+              <Button
+                type="primary"
+                size="small"
+                loading={generatingOne === detail.id}
+                disabled={generating || (generatingOne !== null && generatingOne !== detail.id)}
+                onClick={() => generateOne(detail.id)}
+              >
                 {detail.draft_id ? '重新生成草稿' : '生成凭证草稿'}
               </Button>
             ) : null}
